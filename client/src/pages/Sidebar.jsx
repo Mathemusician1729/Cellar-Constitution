@@ -20,11 +20,6 @@ function Sidebar() {
                     <h3>Calendar</h3>
                 </NavLink>
 
-                {/* <NavLink to='/home/contacts' className="nav-option">
-                    <i className="bi bi-person"></i>
-                    <h3>Contact</h3>
-                </NavLink> */}
-
                 <div className='nav-option dropdown-toggle' onClick={() => setcontactsDropDown(!contactsDropDown)} style={{cursor: 'pointer'}}>
                     <NavLink to='/home/contact' className='nav-option'>
                         <i className="bi bi-person"></i>
@@ -52,6 +47,11 @@ function Sidebar() {
                 <NavLink to='/home/donations' className="nav-option">
                     <i className="bi bi-bank2"></i>
                     <h3>Donations</h3>
+                </NavLink>
+
+                <NavLink to='/home/recipes' className="nav-option">
+                    <i className="bi bi-fork-knife"></i>
+                    <h3>Recipes</h3>
                 </NavLink>
 
                 <NavLink to='/' className="nav-option">

@@ -14,6 +14,7 @@ import AddItemType from "./pages/AddItemType";
 import EditItemType from "./pages/EditItemType";
 import ItemTypes from "./pages/ItemTypes";
 import Login from "./pages/Login"
+import Recipes from "./pages/recipes";
 import "./style.css"
 
 
@@ -34,6 +35,7 @@ function App() {
             <Route path='contact' element={<ContactPage/>}/>
             <Route path='contact/:type' element={<ContactPage/>}/>
             <Route path='donations' element={<DonationLog/>}/>
+            <Route path='recipes' element={<Recipes/>} />
           </Route>
 	        {/* <Route path="/Inventory" element={<Inventory/>}/>  */}
         </Routes>
