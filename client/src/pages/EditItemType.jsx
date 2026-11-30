@@ -44,7 +44,9 @@ const EditItemType = () => {
     }
     const handleChange = (e) => {
 	e.target.value = (e.target.type == "checkbox" ? e.target.checked : e.target.value)
-		setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
+	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
+	if(e.target.type == "checkbox")
+	    e.target.checked  = (e.target.checked == 1 ? 0 : 1)
     };
 
 
@@ -54,7 +56,7 @@ const EditItemType = () => {
 	    <div className="itemType">
 	    <h1>Edit {itemType.type_name}</h1>
 		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
-		<input type="checkbox" onChange={handleChange} name="perishable" />
+		<input type="checkbox" checked={itemType.perishable==1 || itemType.perishable=="true"} onChange={handleChange} name="perishable" />
 		
 		<input type="text" placeholder={itemType.storage_type_name} onChange={handleChange} name="storage_type_name"/>
 	    </div>
