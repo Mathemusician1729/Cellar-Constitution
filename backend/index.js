@@ -37,16 +37,28 @@ app.get("/ItemTypes", (req,res)=>{
     })
 })
 
+// fetch item type
+app.get("/ItemTypes/:type_name", (req, res)=>{
+    const type_name = req.params.type_name;
+    console.log(type_name)
+    const q =  "SELECT * FROM item_type WHERE item_type.type_name = ?"
+
+    db.query(q,[type_name], (err,data)=>{
+	if(err) return res.json(err)
+	console.log(data)
+	return res.json(data)
+    })
+})
+
 
 // add item type
 app.post("/ItemTypes", (req, res)=>{
     const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, perishable, storage_type_name) VALUES (?)"
-    //const q = "INSERT INTO item_type (type_name, unit_quantity, perishable) VALUES ('n', 2, false)"
     //nutrition values?
     const values = [
 	req.body.type_name,
 	req.body.unit_quantity,
-	(req.body.perishable == "on") ? true : false,
+	req.body.perishable == "true" ? true : false,
 	(req.body.storage_type_name == "") ? null : req.body.storage_type_name
     ]
 
@@ -74,13 +86,64 @@ app.put("/ItemTypes/:type_name", (req, res)=>{
 
     const values=[
 	req.body.unit_quantity,
-	(req.body.perishable == "on") ? true : false,
+	req.body.perishable == "true" ? true : false,
 	(req.body.storage_type_name == "") ? null : req.body.storage_type_name
     ]
 
     db.query(q,[...values,type_name], (err,data)=>{
 	if(err) return res.json(err)
 	return res.json("Item Type updated successfully.")
+    })
+})
+
+// display storage types
+app.get("/StorageTypes", (req,res)=>{
+    const q = "SELECT * FROM storage_type"
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+
+// add storage type
+app.post("/StorageTypes", (req, res)=>{
+    const q = "INSERT INTO storage_type (`type_name`, `temperature`) VALUES (?)"
+
+    const values = [
+	req.body.type_name,
+	req.body.temperature
+    ]
+
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage type added successfully.")
+    })
+})
+
+// delete storage type
+app.delete("/StorageTypes/:type_name", (req, res)=>{
+    const type_name = req.params.type_name;
+    const q =  "DELETE FROM storage_type WHERE type_name = ?"
+
+    db.query(q,[type_name], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage Type deleted successfully.")
+    })
+})
+
+// edit storage type
+app.put("/StorageTypes/:type_name", (req, res)=>{
+    const type_name = req.params.type_name;
+    const q =  "UPDATE storage_type SET `temperature`=?";
+
+    const values=[
+	req.body.temperature,
+    ]
+
+    db.query(q,[...values,type_name], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage Type updated successfully.")
     })
 })
 

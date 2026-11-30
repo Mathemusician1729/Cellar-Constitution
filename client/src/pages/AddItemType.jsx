@@ -4,20 +4,20 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 const AddItemType = () => {
-    const [ItemType,SetItemType] = useState({
+    const [itemType,setItemType] = useState({
 	item_type_name:"",
 	unit_quantity: null,
-	perishable: "null",
+	perishable: null,
 	storage_type_name: ""
 	
-//expiration date?
+	//expiration date?
     });
 
     const navigate = useNavigate()
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/ItemTypes", ItemType)
+	    await axios.post("http://localhost:8080/ItemTypes", itemType)
 	    navigate("/ItemTypes")
 	}
 	catch(err){
@@ -26,10 +26,16 @@ const AddItemType = () => {
 	
     }
     const handleChange = (e) => {
-	SetItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
+	const target = e.target;
+
+	// set value to whether target is checked if it is a checkbox,
+	// otherwise, leave it
+	const value = target.type === 'checkbox' ? target.checked : target.value;
+	
+	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    console.log(ItemType)
+    console.log(itemType)
     
     return (
      	<div className='form'>
@@ -38,12 +44,12 @@ const AddItemType = () => {
 	    <input type="number" placeholder='unit_quantity' onChange={handleChange} name="unit_quantity"/>
 	    <input type="checkbox" placeholder='perishable' onChange={handleChange} name="perishable"/>
 	    <input type="text" placeholder='storage_type_name' onChange={handleChange} name="storage_type_name"/>
-	     <button className="formButton" onClick={handleClick}>Add</button>
-	 </div>
+	    <button className="formButton" onClick={handleClick}>Add</button>
+	</div>
 	
     )
 }
-//expiration date
+//expiration date (popup menu)
 //replace storage_type_name with a dropdown, later
 export default AddItemType
 
