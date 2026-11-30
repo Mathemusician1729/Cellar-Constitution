@@ -38,7 +38,7 @@ const ItemTypes = () => {
 	      		<h2>{item_type.type_name}</h2>
 	      		<p>Unit Quantity: {item_type.unit_quantity}</p>
 			<p>Perishable: {(item_type.perishable == true) ? "yes" : "no"}</p>
-	     		<span>Proper Storage: {item_type.storage_type_name}</span>
+	     		<span>Proper Storage: {item_type.storage_type_name == null ? "[any]" : item_type.storage_type_name}</span>
 			<button className="delete" onClick={()=>handleDelete(item_type.type_name)}>Delete</button>
 			<button className="edit"><Link to={`/EditItemType/${item_type.type_name}`}>Update</Link></button>
 	 	    </div>

@@ -27,6 +27,71 @@ app.get("/Inventory", (req,res)=>{
     })
 })
 
+// display storages
+app.get("/Storages", (req,res)=>{
+    const q = "SELECT * FROM storage"
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// fetch storage
+app.get("/Storages/:storage_name", (req, res)=>{
+    const storage_name = req.params.storage_name;
+    console.log(storage_name)
+    const q =  "SELECT * FROM storage WHERE storage.storage_name = ?"
+
+    db.query(q,[storage_name], (err,data)=>{
+	if(err) return res.json(err)
+	console.log(data)
+	return res.json(data)
+    })
+})
+
+// add storage
+app.post("/Storages", (req, res)=>{
+    const q = "INSERT INTO storage (`storage_name`, `type_name`, capacity, location) VALUES (?)"
+    const values = [
+	req.body.storage_name,
+	req.body.type_name,
+	req.body.capacity,
+	req.body.location
+    ]
+
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage added successfully.")
+    })
+})
+
+// delete storage
+app.delete("/Storages/:storage_name", (req, res)=>{
+    const storage_name = req.params.storage_name;
+    const q =  "DELETE FROM storage WHERE storage_name = ?"
+
+    db.query(q,[storage_name], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage deleted successfully.")
+    })
+})
+
+// edit storage
+app.put("/Storages/:storage_name", (req, res)=>{
+    const storage_name = req.params.storage_name;
+    const q =  "UPDATE storage SET type_name=?, capacity = ?, location = ? WHERE storage_name = ?";
+
+    const values=[
+	req.body.type_name,
+	req.body.capacity,
+	req.body.location
+    ]
+
+    db.query(q,[...values,storage_name], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Storage updated successfully.")
+    })
+})
 
 // display item types
 app.get("/ItemTypes", (req,res)=>{
@@ -105,7 +170,18 @@ app.get("/StorageTypes", (req,res)=>{
     })
 })
 
+// fetch storage type
+app.get("/StorageTypes/:type_name", (req, res)=>{
+    const type_name = req.params.type_name;
+    console.log(type_name)
+    const q =  "SELECT * FROM storage_type WHERE storage_type.type_name = ?"
 
+    db.query(q,[type_name], (err,data)=>{
+	if(err) return res.json(err)
+	console.log(data)
+	return res.json(data)
+    })
+})
 // add storage type
 app.post("/StorageTypes", (req, res)=>{
     const q = "INSERT INTO storage_type (`type_name`, `temperature`) VALUES (?)"

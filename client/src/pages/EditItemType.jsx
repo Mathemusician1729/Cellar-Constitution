@@ -54,7 +54,7 @@ const EditItemType = () => {
     return (
 	<div className='form'>
 	    <div className="itemType">
-	    <h1>Edit {itemType.type_name}</h1>
+		<h1>Edit Item Type: {itemType.type_name}</h1>
 		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
 		<input type="checkbox" checked={itemType.perishable==1 || itemType.perishable=="true"} onChange={handleChange} name="perishable" />
 		
