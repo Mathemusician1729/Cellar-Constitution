@@ -26,12 +26,8 @@ const AddItemType = () => {
 	
     }
     const handleChange = (e) => {
-	const target = e.target;
+	e.target.value = (e.target.type == "checkbox" ? e.target.checked : e.target.value)
 
-	// set value to whether target is checked if it is a checkbox,
-	// otherwise, leave it
-	const value = target.type === 'checkbox' ? target.checked : target.value;
-	
 	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 

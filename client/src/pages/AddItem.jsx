@@ -4,19 +4,19 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 const AddItem = () => {
-    const [StoredItem, setStoredItem] = useState({
+    const [storedItem, setStoredItem] = useState({
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
-//expiration date?
+	//expiration date?
     });
 
     const navigate = useNavigate()
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/inventory", StoredItem)
-	    navigate("/")
+	    await axios.post("http://localhost:8080/Inventory", storedItem)
+	    navigate("/Inventory")
 	}
 	catch(err){
 	    console.log(err)
@@ -27,11 +27,13 @@ const AddItem = () => {
 	setStoredItem((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    console.log(StoredItem)
+    console.log(storedItem)
     return (
 	<div className='form'>
 	    <h1>Add New Item</h1>
-	    <input type="number" placeholder='quantity' onChange={handleChange} name="quantity"/>
+	    <input type="text" placeholder='Item Type Name' onChange={handleChange} name="item_type_name"/>
+	    <input type="number" placeholder='Quantity' onChange={handleChange} name="quantity"/>
+	    <input type="date" placeholder='Date received' onChange={handleChange} name="date_received"/>
 	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>
 	

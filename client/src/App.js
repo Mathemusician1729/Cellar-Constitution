@@ -11,7 +11,7 @@ import HomeLayout from "./pages/HomeLayout"
 
 import Inventory from "./pages/Inventory";
 import AddItem from "./pages/AddItem";
-//import EditItem from "./pages/EditItem";
+import EditItem from "./pages/EditItem";
 
 import Storages from "./pages/Storages";
 import AddStorage from "./pages/AddStorage";
@@ -39,8 +39,8 @@ function App() {
 
 	
 	    <Route path="/Inventory" element={<Inventory/>}/>
-	    {/*<Route path="/AddItem/" element={<AddItem/>}/>*/}
-	{/*<Route path="/EditItem/:batch_id" element={<EditItem/>}/>*/}
+	    <Route path="/AddItem/" element={<AddItem/>}/>
+	    <Route path="/EditItem/:batch_id" element={<EditItem/>}/>
 
 	    <Route path="/Storages" element={<Storages/>}/>
 	    <Route path="/AddStorage" element={<AddStorage/>}/>

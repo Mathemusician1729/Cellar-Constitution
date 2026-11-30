@@ -226,10 +226,11 @@ CREATE TABLE ingredient_for (
 );
 
 CREATE TABLE stored_item (
-    batch_id INT NOT NULL PRIMARY KEY,
+    batch_id INT NOT NULL AUTO_INCREMENT,
     item_type_name VARCHAR(50) NOT NULL,
     quantity INT NOT NULL,
     date_received DATE,
+    PRIMARY KEY (batch_id),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
     );
 

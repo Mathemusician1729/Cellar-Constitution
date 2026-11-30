@@ -27,6 +27,60 @@ app.get("/Inventory", (req,res)=>{
     })
 })
 
+// fetch stored item
+app.get("/Inventory/:batch_id", (req, res)=>{
+    const batch_id = req.params.batch_id;
+    const q =  "SELECT * FROM stored_item WHERE batch_id = ?"
+
+    db.query(q,[batch_id], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// add stored item
+app.post("/Inventory", (req, res)=>{
+    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received) VALUES (?)"
+    const values = [
+	req.body.item_type_name,
+	req.body.quantity,
+	req.body.date_received,
+    ]
+
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Stored item added successfully.")
+    })
+})
+
+// delete stored item
+app.delete("/Inventory/:batch_id", (req, res)=>{
+    const batch_id = req.params.batch_id;
+    const q =  "DELETE FROM stored_item WHERE batch_id = ?"
+
+    db.query(q,[batch_id], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Stored Item deleted successfully.")
+    })
+})
+
+// edit stored item
+app.put("/Inventory/:batch_id", (req, res)=>{
+    const batch_id = req.params.batch_id;
+    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ? WHERE batch_id = ?";
+
+    const values=[
+	req.body.item_type_name,
+	req.body.quantity,
+	req.body.date_received
+    ]
+
+    db.query(q,[...values,batch_id], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Stored item updated successfully.")
+    })
+})
+
 // display storages
 app.get("/Storages", (req,res)=>{
     const q = "SELECT * FROM storage"
@@ -39,7 +93,6 @@ app.get("/Storages", (req,res)=>{
 // fetch storage
 app.get("/Storages/:storage_name", (req, res)=>{
     const storage_name = req.params.storage_name;
-    console.log(storage_name)
     const q =  "SELECT * FROM storage WHERE storage.storage_name = ?"
 
     db.query(q,[storage_name], (err,data)=>{
@@ -122,7 +175,7 @@ app.post("/ItemTypes", (req, res)=>{
     //nutrition values?
     const values = [
 	req.body.type_name,
-	req.body.unit_quantity,
+	req.body.unit_quantity == null ? 1 : req.body.unit_quantity,
 	req.body.perishable == "true" ? true : false,
 	(req.body.storage_type_name == "") ? null : req.body.storage_type_name
     ]

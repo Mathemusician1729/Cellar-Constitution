@@ -35,11 +35,12 @@ const Inventory = () => {
  	 <div className="storedItems">
  	     {storedItems.map(stored_item=>(
 		 <div className="stored_item" key={stored_item.id}>
- 	      	    <h2>{stored_item.item_name}</h2>
- 	      	    <p>{stored_item.batch_id}</p>
- 	     	     <span>{stored_item.storage_name}</span>
+ 	      	    <h2>{stored_item.item_type_name}</h2>
+ 	      	     <p>Batch ID: {stored_item.batch_id}</p>
+ 	     	     <p>Quantity: {stored_item.quantity}</p>
+		     <p>Date received: {stored_item.date_received == null ? "[null]" : stored_item.date_received}</p>
  		     <button className="delete" onClick={()=>handleDelete(stored_item.batch_id)}>Delete</button>
- 		     <button className="edit"><Link to={`/edit_item/${stored_item.batch_id}`}>Update</Link></button>
+ 		     <button className="edit"><Link to={`/EditItem/${stored_item.batch_id}`}>Update</Link></button>
  	 	</div>
  	     ))}
  	 </div>
