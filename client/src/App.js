@@ -37,9 +37,7 @@ function App() {
             <Routes>
             <Route path="/" element={<Homepage/>}/>
 
-	
-	    <Route path="/Inventory" element={<Inventory/>}/>
-	    <Route path="/AddItem/" element={<AddItem/>}/>
+		<Route path="/AddItem/" element={<AddItem/>}/>
 	    <Route path="/EditItem/:batch_id" element={<EditItem/>}/>
 
 	    <Route path="/Storages" element={<Storages/>}/>
@@ -55,12 +53,15 @@ function App() {
 	    <Route path="/EditStorageType/:type_name" element={<EditStorageType/>}/>
 	    
 	    <Route path="/login/:role" element={<Login/>}/>
-	    <Route path="/home" element={<HomeLayout/>}/> {/* Put dashboard links under this line, make sure routes are the same as routes in Sidebar.jsx */}
-	    <Route index element={<Home/>}/>
-	    <Route path='calendar' element={<Calendar/>}/>
-	    <Route path='contact' element={<ContactPage/>}/>
-	    <Route path='contact/:type' element={<ContactPage/>}/>
-	    <Route path='donations' element={<DonationLog/>}/>
+	    <Route path="/home" element={<HomeLayout/>}> {/* Put dashboard links under this line, make sure routes are the same as routes in Sidebar.jsx */}
+            <Route index element={<Home/>}/>
+            <Route path='calendar' element={<Calendar/>}/>
+            <Route path='contact' element={<ContactPage/>}/>
+            <Route path='contact/:type' element={<ContactPage/>}/>
+            <Route path='donations' element={<DonationLog/>}/>
+            <Route path='recipes' element={<Recipes/>} />
+			<Route path="inventory" element={<Inventory/>}/>
+          </Route>
 	    { /*<Route path='recipes' element={<Recipes/>} />*/}
 	</Routes>
 	    </BrowserRouter>
