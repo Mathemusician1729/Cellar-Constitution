@@ -46,12 +46,17 @@ function Sidebar() {
 
                 <NavLink to='/home/donations' className="nav-option">
                     <i className="bi bi-bank2"></i>
-                    <h3>Donations</h3>
+                    <h3>Logs</h3>
                 </NavLink>
 
                 <NavLink to='/home/recipes' className="nav-option">
                     <i className="bi bi-fork-knife"></i>
                     <h3>Recipes</h3>
+                </NavLink>
+
+                <NavLink to='/home/email' className="nav-option">
+                    <i className="bi bi-envelope"></i>
+                    <h3>Email</h3>
                 </NavLink>
 
                 <NavLink to='/' className="nav-option">

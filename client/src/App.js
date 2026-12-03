@@ -27,6 +27,9 @@ import EditStorageType from "./pages/EditStorageType";
 
 import Login from "./pages/Login"
 import Recipes from "./pages/recipes";
+
+import Email from "./pages/Email"
+
 import "./style.css"
 
 
@@ -61,8 +64,8 @@ function App() {
             <Route path='donations' element={<DonationLog/>}/>
             <Route path='recipes' element={<Recipes/>} />
 			<Route path="inventory" element={<Inventory/>}/>
+			<Route path="email" element={<Email/>}/>
           </Route>
-	    { /*<Route path='recipes' element={<Recipes/>} />*/}
 	</Routes>
 	    </BrowserRouter>
 	    </div>
