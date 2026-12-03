@@ -276,6 +276,18 @@ app.put("/StorageTypes/:type_name", (req, res)=>{
     })
 })
 
+// ========================= recipes ===========================
+
+// display recipes
+// get recipe
+// add recipe
+// delete recipe
+// add ingredient to recipe
+// remove ingredient from recipe
+// edit ingredient quantity
+// add dietary flag
+// remove dietary flag
+
 // display admin calendar
 // add volunteer shift
 // edit volunteer shift
