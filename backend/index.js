@@ -299,7 +299,33 @@ app.get("/Recipes/:item_type_name", (req,res)=>{
     })
 })
 // add recipe
+app.post("/Recipes", (req,res)=>{
+    const q = "INSERT INTO recipe (item_type_name) VALUES (?)"
+    const values = [
+    req.body.item_type_name
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Recipe successfully added.")
+    })
+})
+
 // delete recipe
+app.delete("/Recipes/:item_type_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q1 = "DELETE FROM ingredient_for WHERE recipe_name = ?"
+    const q2 = "DELETE FROM recipe WHERE item_type_name = ?"
+
+    db.query(q1,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+
+    db.query(q2,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Recipe successfully deleted.")
+    })
+    })
+})
 // add ingredient to recipe
 // remove ingredient from recipe
 // edit ingredient quantity
