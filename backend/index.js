@@ -279,7 +279,25 @@ app.put("/StorageTypes/:type_name", (req, res)=>{
 // ========================= recipes ===========================
 
 // display recipes
+app.get("/Recipes", (req,res)=>{
+    const q = "SELECT * FROM recipe JOIN item_type ON recipe.item_type_name = item_type.type_name"
+    
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // get recipe
+app.get("/Recipes/:item_type_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM recipe JOIN item_type ON recipe.item_type_name = item_type.type_name WHERE recipe.item_type_name = ?"
+    
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
 // add recipe
 // delete recipe
 // add ingredient to recipe
