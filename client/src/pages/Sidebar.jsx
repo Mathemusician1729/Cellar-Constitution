@@ -1,64 +1,72 @@
-import React, {useState} from 'react'
-import {NavLink} from 'react-router-dom'
-import 'bootstrap-icons/font/bootstrap-icons.css'
+import React from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { getRole, logout } from '../auth'
 import './Sidebar.css'
 
+// all links, insert new ones here for each role, defined by {'link', 'label', 'roles'}
+const mainLinks = [
+    // staff
+    { to: '/home',            label: 'Dashboard',  end: true, roles: ['staff'] },
+    { to: '/home/calendar',     label: 'Calendar',     roles: ['staff'] },
+    { to: '/home/volunteers', label: 'Volunteers', roles: ['staff'] },
+    { to: '/home/contacts',   label: 'Contacts',   roles: ['staff'] },
+    { to: '/home/inventory',  label: 'Inventory',  roles: ['staff'] },
+    { to: '/home/logs',       label: 'Logs',       roles: ['staff'] },
+    { to: '/home/recipes',    label: 'Recipes',    roles: ['staff'] },
+    { to: '/home/email',      label: 'Email',      roles: ['staff'] },
+
+    // volunteers
+    { to: '/volunteer',          label: 'My Dashboard',   end: true, roles: ['volunteer'] },
+    { to: '/volunteer/calendar', label: 'Shift Calendar', roles: ['volunteer'] },
+    { to: '/volunteer/hours',    label: 'My Hours',       roles: ['volunteer'] },
+
+    // admin
+    { to: '/home/organization', label: 'Organization', roles: ['admin'] },
+    { to: '/home/staff-accounts', label: 'Staff Accounts', roles: ['admin'] },
+    { to: '/home/contacts', label: 'Contacts & Email Preferences', roles: ['admin'] },
+    { to: '/home/database', label: 'Database Management', roles: ['admin'] },
+]
+
+// bottom links 
+const bottomLinks = [
+    { to: '/home/account',      label: 'My Account', roles: ['staff'] },
+    { to: '/volunteer/account', label: 'My Account', roles: ['volunteer'] },
+    { to:  '/admin/account',     label: 'My Account', roles: ['admin'] },
+    { to: '/admin/staff-tools' , label: 'Staff Tools', roles: ['admin'] },
+    { to: 'volunteer', label: 'Volunteer Portal', roles: ['admin'] },
+
+]
+
+// actual sidebar function
 function Sidebar() {
-    const [contactsDropDown, setcontactsDropDown] = useState(false);
+    const navigate = useNavigate()
+    const role = getRole()
+
+    const handleLogout = () => {
+        logout()
+        navigate('/')
+    }
+
+    const visible = (links) => links.filter((l) => l.roles.includes(role))
+
     return (
-        <div className="container">
-            <div className="sidebar-container">
-                <h1>Cellar Constitution</h1>
+        <div className="sidebar-container">
+            <h1>Cellar Constitution</h1>
 
-                <NavLink to="/home" className="nav-option">
-                    <i className="bi bi-speedometer2"></i>
-                    <h3>Dashboard</h3>
+            {visible(mainLinks).map((l) => (
+                <NavLink key={l.to} to={l.to} end={l.end} className="nav-option">
+                    {l.label}
                 </NavLink>
+            ))}
 
-                <NavLink to="/home/calendar" className="nav-option">
-                    <i className="bi bi-calendar3"></i>
-                    <h3>Calendar</h3>
+            <div className="sidebar-spacer" />
+
+            {visible(bottomLinks).map((l) => (
+                <NavLink key={l.to} to={l.to} className="nav-option">
+                    {l.label}
                 </NavLink>
-
-                <div className='nav-option dropdown-toggle' onClick={() => setcontactsDropDown(!contactsDropDown)} style={{cursor: 'pointer'}}>
-                    <NavLink to='/home/contact' className='nav-option'>
-                        <i className="bi bi-person"></i>
-                        <h3>Contacts</h3>
-                        <i className={`bi ${contactsDropDown ? 'bi-chevron-up' : 'bi-chevron-down'}`} onClick={(e) => {setcontactsDropDown((prev) => !prev)}}></i>
-                    </NavLink>
-                </div>
-
-                {contactsDropDown && (
-                    <div className="sub-menu">
-                        <NavLink to="/home/contact/team" className="nav-option sub-option">
-                            <h4>Team</h4>
-                        </NavLink>
-                        <NavLink to="/home/contact/external" className="nav-option sub-option">
-                            <h4>External Contacts</h4>
-                        </NavLink>
-                    </div>
-                )}
-
-                <NavLink to='/home/inventory' className="nav-option">
-                    <i className="bi bi-fork-knife"></i>
-                    <h3>Inventory</h3>
-                </NavLink>
-
-                <NavLink to='/home/donations' className="nav-option">
-                    <i className="bi bi-bank2"></i>
-                    <h3>Donations</h3>
-                </NavLink>
-
-                <NavLink to='/home/recipes' className="nav-option">
-                    <i className="bi bi-fork-knife"></i>
-                    <h3>Recipes</h3>
-                </NavLink>
-
-                <NavLink to='/' className="nav-option">
-                    <i className="bi bi-arrow-bar-left"></i>
-                    <h3>Log Out</h3>
-                </NavLink>
-            </div>
+            ))}
+            <button className="btn btn-outline signout" onClick={handleLogout}>Sign out</button>
         </div>
     )
 }

@@ -1,13 +1,10 @@
-import { BrowserRouter, Routes, Route} from "react-router-dom";
-import AddContact from "./pages/AddContact";
-import AddDeduction from "./pages/AddDeduction";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Calendar from "./pages/Calendar";
 import ContactPage from "./pages/ContactPage";
-import Dedutions from "./pages/Deductions";
 import DonationLog from "./pages/DonationLog";
-import Home from "./pages/Home"; 
+import Home from "./pages/Home";
 import Homepage from "./pages/homepage";
-import HomeLayout from "./pages/HomeLayout"
+import HomeLayout from "./pages/HomeLayout";
 
 import Inventory from "./pages/Inventory";
 import AddItem from "./pages/AddItem";
@@ -25,49 +22,75 @@ import StorageTypes from "./pages/StorageTypes";
 import AddStorageType from "./pages/AddStorageType";
 import EditStorageType from "./pages/EditStorageType";
 
-import Login from "./pages/Login"
+import Login from "./pages/Login";
 import Recipes from "./pages/recipes";
-import "./style.css"
+import "./style.css";
 
+import ProtectedRoute from "./pages/ProtectedRoute";
+import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
+import VolunteerHome from "./pages/volunteer/VolunteerHome";
 
 function App() {
-    return ( // allow for page to update based on path
-	    <div className="App">
-	    <BrowserRouter> 
-            <Routes>
-            <Route path="/" element={<Homepage/>}/>
+  return (
+    <div className="App">
+      <BrowserRouter>
+        <Routes>
+          {/* login page */}
+          <Route path="/" element={<Homepage />} />
+          <Route path="/login/:role" element={<Login />} />
 
-		<Route path="/AddItem/" element={<AddItem/>}/>
-	    <Route path="/EditItem/:batch_id" element={<EditItem/>}/>
+          {/* staff */}
+          <Route
+            path="/home"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'staff']}>
+                <HomeLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Home />} />
+				<Route path="calendar" element={<Calendar />} />
+				<Route path="contact" element={<ContactPage />} />
+				<Route path="contact/:type" element={<ContactPage />} />
+				<Route path="donations" element={<DonationLog />} />
+				<Route path="recipes" element={<Recipes />} />
 
-	    <Route path="/Storages" element={<Storages/>}/>
-	    <Route path="/AddStorage" element={<AddStorage/>}/>
-	    <Route path="/EditStorage/:storage_name" element={<EditStorage/>}/>
-	    
-	    <Route path="/ItemTypes" element={<ItemTypes/>}/>
-	    <Route path="/AddItemType" element={<AddItemType/>}/>
-	    <Route path="/EditItemType/:type_name" element={<EditItemType/>}/>
-	    
-	    <Route path="/StorageTypes" element={<StorageTypes/>}/>
-	    <Route path="/AddStorageType" element={<AddStorageType/>}/>
-	    <Route path="/EditStorageType/:type_name" element={<EditStorageType/>}/>
-	    
-	    <Route path="/login/:role" element={<Login/>}/>
-	    <Route path="/home" element={<HomeLayout/>}> {/* Put dashboard links under this line, make sure routes are the same as routes in Sidebar.jsx */}
-            <Route index element={<Home/>}/>
-            <Route path='calendar' element={<Calendar/>}/>
-            <Route path='contact' element={<ContactPage/>}/>
-            <Route path='contact/:type' element={<ContactPage/>}/>
-            <Route path='donations' element={<DonationLog/>}/>
-            <Route path='recipes' element={<Recipes/>} />
-			<Route path="inventory" element={<Inventory/>}/>
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="inventory/add" element={<AddItem />} />
+            <Route path="inventory/edit/:batch_id" element={<EditItem />} />
+
+            <Route path="storages" element={<Storages />} />
+            <Route path="storages/add" element={<AddStorage />} />
+            <Route path="storages/edit/:storage_name" element={<EditStorage />} />
+
+            <Route path="item-types" element={<ItemTypes />} />
+            <Route path="item-types/add" element={<AddItemType />} />
+            <Route path="item-types/edit/:type_name" element={<EditItemType />} />
+
+            <Route path="storage-types" element={<StorageTypes />} />
+            <Route path="storage-types/add" element={<AddStorageType />} />
+            <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
           </Route>
-	    { /*<Route path='recipes' element={<Recipes/>} />*/}
-	</Routes>
-	    </BrowserRouter>
-	    </div>
-    );
 
+          {/* volunteers */}
+          <Route
+            path="/volunteer"
+            element={
+              <ProtectedRoute allowedRoles={['volunteer']}>
+                <HomeLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<VolunteerHome />} />
+            	<Route path="calendar" element={<VolunteerCalendar />} />
+          </Route>
+
+          {/* anything unknown goes back to the start page */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </div>
+  );
 }
 
 export default App;

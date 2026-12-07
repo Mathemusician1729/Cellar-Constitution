@@ -1,19 +1,20 @@
 // LoginPage component
 import React, {useState} from 'react'
 import {useParams, useNavigate, Link} from 'react-router-dom'
+import { login, homeFor } from '../auth'
 
 const LoginPage = () =>  {
     const {role} = useParams() // get role (admin, staff, volunteer) from the link
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
     const [keepSignin, setkeepSignin] = useState(false)
-    const [showpassword, setshowpassword] = useState(false)
+    const [showpassword, setshowpassword] = useState(false) // TODO add show password toggle
     const navigate = useNavigate()
 
     const handleSubmit = (e) => {
         e.preventDefault()
-        navigate('/home')
-        console.log(role, username, password, keepSignin, showpassword)
+        login(role, keepSignin)  
+        navigate(homeFor(role))
     }
 
     return (
