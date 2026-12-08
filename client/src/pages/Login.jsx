@@ -21,7 +21,7 @@ const LoginPage = () =>  {
         <div>
             <title>Log In</title>
             <Link to='/'>Go to a different portal</Link>
-            <h1>{role} Login</h1>
+            <h1>{role ? role.charAt(0).toUpperCase() + role.slice(1) : ""} Login</h1>
             <form onSubmit={handleSubmit}> 
                 <h3>Organization Email</h3>
                 <input type='text' name='email' placeholder='name@yourorganization.org' onChange={(e) => setUsername(e.target.value)}/>

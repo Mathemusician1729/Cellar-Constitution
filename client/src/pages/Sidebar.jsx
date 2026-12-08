@@ -10,8 +10,8 @@ const mainLinks = [
     { to: '/staff/calendar',     label: 'Calendar',     roles: ['staff'] },
     { to: '/staff/volunteers', label: 'Volunteers', roles: ['staff'] },
     { to: '/staff/contacts',   label: 'Contacts',   roles: ['staff'] },
-    { to: '/staff/inventory',  label: 'Inventory',  roles: ['staff'] },
-    { to: '/staff/logs',       label: 'Logs',       roles: ['staff'] },
+    { to: '/staff/inventory',  label: 'Inventory',  roles: ['staff'] }, 
+    { to: '/staff/donations',       label: 'Logs',       roles: ['staff'] }, // placeholder, replace with actual log 
     { to: '/staff/recipes',    label: 'Recipes',    roles: ['staff'] },
     { to: '/staff/email',      label: 'Email',      roles: ['staff'] },
 

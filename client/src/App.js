@@ -1,4 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "./pages/ProtectedRoute";
+import "./style.css";
+
+// Staff
 import Calendar from "./pages/Calendar";
 import ContactPage from "./pages/ContactPage";
 import DonationLog from "./pages/logs/DonationLog";
@@ -27,15 +31,17 @@ import EditStorageType from "./pages/EditStorageType";
 
 import Login from "./pages/Login";
 import Recipes from "./pages/recipes";
-import "./style.css";
 
 // Volunteer
-import ProtectedRoute from "./pages/ProtectedRoute";
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
 import VolunteerHome from "./pages/volunteer/VolunteerHome";
+import VolunteerHours from "./pages/volunteer/Hours";
 
 // Admin
-import Database from "./pages/Database";
+import Database from "./pages/admin/Database";
+import StaffAccounts from "./pages/admin/StaffAccounts";
+import Organization from "./pages/admin/Organization";
+import ContactPageAdmin from "./pages/admin/ContactPageAdmin";
 
 // debug
 import NotFound from "./pages/NotFound";
@@ -59,7 +65,10 @@ function App() {
             }
           >
 			<Route index element={<h1>Admin Dashboard</h1>} />
-            
+				<Route path="database" element={<Database />} />
+				<Route path="staff-accounts" element={<StaffAccounts />} />
+				<Route path="organization" element={<Organization />} />
+				<Route path="contacts" element={<ContactPageAdmin />} />
           </Route>
 
           {/* staff */}
@@ -78,7 +87,6 @@ function App() {
 				<Route path="donations" element={<DonationLog />} />
 				<Route path="recipes" element={<Recipes />} />
 				<Route path='email' element={<Email />} />
-				<Route path='database' element={<Database />} />
 
             <Route path="inventory" element={<Inventory />} />
             <Route path="inventory/add" element={<AddItem />} />
@@ -108,9 +116,10 @@ function App() {
           >
             <Route index element={<VolunteerHome />} />
             	<Route path="calendar" element={<VolunteerCalendar />} />
+				<Route path="hours" element={<VolunteerHours />} />
           </Route>
 
-          {/* if invalid, it will just go back to front page (for now) */}
+          {/* if invalid, redirect to not found page */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
