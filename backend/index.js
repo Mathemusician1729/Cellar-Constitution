@@ -18,6 +18,37 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 })
 
+// ========================= contacts ===========================
+// read all contacts
+app.get("/Contacts", (req,res)=>{
+    const q = `
+    SELECT 
+        ec.name,
+        CASE
+            WHEN h.household_id IS NOT NULL THEN 'Household'
+            WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
+            WHEN d.donor_id IS NOT NULL THEN 'Donor'
+            WHEN o.org_id IS NOT NULL THEN 'Organization'
+            ELSE 'Other'
+        END AS type,
+        ec.email, ec.phone_number, ec.address
+    FROM external_contact ec
+    LEFT JOIN household h ON ec.external_id = h.household_id
+    LEFT JOIN supplier s ON ec.external_id = s.supplier_id
+    LEFT JOIN donor d ON ec.external_id = d.donor_id
+    LEFT JOIN external_org o ON ec.external_id = o.org_id
+    `
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// insert contact
+// update contact
+// delete contact
+
+// ========================= inventory ===========================
 // display inventory
 app.get("/Inventory", (req,res)=>{
     const q = "SELECT * FROM stored_item"
