@@ -1,17 +1,12 @@
-import { useParams } from 'react-router-dom';
-import ContactsListAll from './contacts/ContactsListAll';
-import ContactsListInternal from './contacts/ContactsListInternal';
-import ContactsListExternal from './contacts/ContactsListExternal';
+import React from 'react';
 
-function ContactPage() {
-    const { type } = useParams();
-    if (type == 'team') {
-        return <ContactsListInternal/>;
-    }
-    if (type == 'external') {
-        return <ContactsListExternal/>;
-    }
-    return <ContactsListAll/>;
+const ContactPage = () => {
+    return( 
+      <div>
+        <title>Contacts | Cellar Constitution</title>
+        <h1>list of contacts</h1>
+      </div>
+    )
 }
 
 export default ContactPage

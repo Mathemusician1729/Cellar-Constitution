@@ -6,14 +6,14 @@ import './Sidebar.css'
 // all links, insert new ones here for each role, defined by {'link', 'label', 'roles'}
 const mainLinks = [
     // staff
-    { to: '/home',            label: 'Dashboard',  end: true, roles: ['staff'] },
-    { to: '/home/calendar',     label: 'Calendar',     roles: ['staff'] },
-    { to: '/home/volunteers', label: 'Volunteers', roles: ['staff'] },
-    { to: '/home/contacts',   label: 'Contacts',   roles: ['staff'] },
-    { to: '/home/inventory',  label: 'Inventory',  roles: ['staff'] },
-    { to: '/home/logs',       label: 'Logs',       roles: ['staff'] },
-    { to: '/home/recipes',    label: 'Recipes',    roles: ['staff'] },
-    { to: '/home/email',      label: 'Email',      roles: ['staff'] },
+    { to: '/staff',            label: 'Dashboard',  end: true, roles: ['staff'] },
+    { to: '/staff/calendar',     label: 'Calendar',     roles: ['staff'] },
+    { to: '/staff/volunteers', label: 'Volunteers', roles: ['staff'] },
+    { to: '/staff/contacts',   label: 'Contacts',   roles: ['staff'] },
+    { to: '/staff/inventory',  label: 'Inventory',  roles: ['staff'] },
+    { to: '/staff/logs',       label: 'Logs',       roles: ['staff'] },
+    { to: '/staff/recipes',    label: 'Recipes',    roles: ['staff'] },
+    { to: '/staff/email',      label: 'Email',      roles: ['staff'] },
 
     // volunteers
     { to: '/volunteer',          label: 'My Dashboard',   end: true, roles: ['volunteer'] },
@@ -21,15 +21,15 @@ const mainLinks = [
     { to: '/volunteer/hours',    label: 'My Hours',       roles: ['volunteer'] },
 
     // admin
-    { to: '/home/organization', label: 'Organization', roles: ['admin'] },
-    { to: '/home/staff-accounts', label: 'Staff Accounts', roles: ['admin'] },
-    { to: '/home/contacts', label: 'Contacts & Email Preferences', roles: ['admin'] },
-    { to: '/home/database', label: 'Database Management', roles: ['admin'] },
+    { to: '/admin', label: 'Organization', end: true, roles: ['admin'] },
+    { to: '/admin/staff-accounts', label: 'Staff Accounts', roles: ['admin'] },
+    { to: '/admin/contacts', label: 'Contacts & Email Preferences', roles: ['admin'] },
+    { to: '/admin/database', label: 'Database', roles: ['admin'] },
 ]
 
 // bottom links 
 const bottomLinks = [
-    { to: '/home/account',      label: 'My Account', roles: ['staff'] },
+    { to: '/staff/account',      label: 'My Account', roles: ['staff'] },
     { to: '/volunteer/account', label: 'My Account', roles: ['volunteer'] },
     { to:  '/admin/account',     label: 'My Account', roles: ['admin'] },
     { to: '/admin/staff-tools' , label: 'Staff Tools', roles: ['admin'] },

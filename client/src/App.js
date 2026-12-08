@@ -1,10 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Calendar from "./pages/Calendar";
 import ContactPage from "./pages/ContactPage";
-import DonationLog from "./pages/DonationLog";
+import DonationLog from "./pages/logs/DonationLog";
+import Deductions from "./pages/logs/Deductions";
 import Home from "./pages/Home";
 import Homepage from "./pages/homepage";
 import HomeLayout from "./pages/HomeLayout";
+import Volunteers from "./pages/Volunteers";
+import Email from "./pages/Email";
 
 import Inventory from "./pages/Inventory";
 import AddItem from "./pages/AddItem";
@@ -26,9 +29,16 @@ import Login from "./pages/Login";
 import Recipes from "./pages/recipes";
 import "./style.css";
 
+// Volunteer
 import ProtectedRoute from "./pages/ProtectedRoute";
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
 import VolunteerHome from "./pages/volunteer/VolunteerHome";
+
+// Admin
+import Database from "./pages/Database";
+
+// debug
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -39,21 +49,36 @@ function App() {
           <Route path="/" element={<Homepage />} />
           <Route path="/login/:role" element={<Login />} />
 
+		  {/* admin */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <HomeLayout />
+              </ProtectedRoute>
+            }
+          >
+			<Route index element={<h1>Admin Dashboard</h1>} />
+            
+          </Route>
+
           {/* staff */}
           <Route
-            path="/home"
+            path="/staff"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'staff']}>
+              <ProtectedRoute allowedRoles={['staff']}>
                 <HomeLayout />
               </ProtectedRoute>
             }
           >
             <Route index element={<Home />} />
 				<Route path="calendar" element={<Calendar />} />
-				<Route path="contact" element={<ContactPage />} />
-				<Route path="contact/:type" element={<ContactPage />} />
+				<Route path="volunteers" element={<Volunteers />} />
+				<Route path="contacts" element={<ContactPage />} />
 				<Route path="donations" element={<DonationLog />} />
 				<Route path="recipes" element={<Recipes />} />
+				<Route path='email' element={<Email />} />
+				<Route path='database' element={<Database />} />
 
             <Route path="inventory" element={<Inventory />} />
             <Route path="inventory/add" element={<AddItem />} />
@@ -85,8 +110,8 @@ function App() {
             	<Route path="calendar" element={<VolunteerCalendar />} />
           </Route>
 
-          {/* anything unknown goes back to the start page */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* if invalid, it will just go back to front page (for now) */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </div>

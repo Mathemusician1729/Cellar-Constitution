@@ -1,16 +1,17 @@
 const ROLES = ['admin', 'staff', 'volunteer']
 
-export const login = (role, keepSignedIn) => {
-    const storage = keepSignedIn ? localStorage : sessionStorage
-    storage.setItem('loggedIn', 'true')
-    storage.setItem('role', role)
-}
-
 export const logout = () => {
     ['loggedIn', 'role'].forEach((k) => {
         sessionStorage.removeItem(k)
         localStorage.removeItem(k)
     })
+}
+
+export const login = (role, keepSignedIn) => {
+    logout() // clear any previous login
+    const storage = keepSignedIn ? localStorage : sessionStorage
+    storage.setItem('loggedIn', 'true')
+    storage.setItem('role', String(role).toLowerCase())
 }
 
 export const isLoggedIn = () =>
@@ -22,4 +23,4 @@ export const getRole = () => {
     return ROLES.includes(role) ? role : null
 }
 
-export const homeFor = (role) => (role === 'volunteer' ? '/volunteer' : '/home')
+export const homeFor = (role) => (ROLES.includes(role) ? `/${role}` : '/')
