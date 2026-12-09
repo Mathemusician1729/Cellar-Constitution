@@ -11,7 +11,7 @@ CREATE TABLE contact (
 );
 
 CREATE TABLE internal_contact (
-    internal_id INT NOT NULL PRIMARY KEY,
+    internal_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
     sha256sum VARCHAR(64),
     salt VARCHAR(32),
