@@ -18,6 +18,255 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 })
 
+// ========================= contacts ===========================
+// read contacts (all, external)
+app.get("/external-contacts", (req,res)=>{
+    const q = `
+    SELECT 
+        ec.external_id,
+        ec.name,
+        h.household_size,
+        CASE
+            WHEN h.household_id IS NOT NULL THEN 'Household'
+            WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
+            WHEN d.donor_id IS NOT NULL THEN 'Donor'
+            WHEN o.org_id IS NOT NULL THEN 'Organization'
+            ELSE 'Other'
+        END AS type,
+        ec.email, ec.phone_number, ec.address
+    FROM external_contact ec
+    LEFT JOIN household h ON ec.external_id = h.household_id
+    LEFT JOIN supplier s ON ec.external_id = s.supplier_id
+    LEFT JOIN donor d ON ec.external_id = d.donor_id
+    LEFT JOIN external_org o ON ec.external_id = o.org_id
+    `
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+});
+
+// insert contact
+app.post("/external-contacts", async (req, res) => {
+  const {type, email, phone_number, name, address, email_opt_out, household_size} = req.body;
+  if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
+    return res.status(400).json({error: "Choose a valid contact type"})
+  }
+  if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
+    return res.status(400).json({error: "Household size must be a positive whole number"})
+  }
+  const p = db.promise(); // create a promise-based connection to use await 
+  try {
+    await p.beginTransaction();
+
+    // insert into contact first
+    await p.query(
+        "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
+        [email, phone_number, name, address, email_opt_out]
+    );
+
+    // insert into external contact next
+    const [insertResult] = await p.query(
+        "INSERT INTO external_contact (email, phone_number, name, address) VALUES (?, ?, ?, ?)",
+        [email, phone_number, name, address]
+    );
+    const externalId = insertResult.insertId;
+
+    // insert into contactTypes
+    // donor
+    if (type === 'Donor') { 
+        await p.query(
+            "INSERT INTO donor (donor_id) VALUES (?)",
+            [externalId]
+        );
+    } else if (type === 'Supplier') { // supplier
+        await p.query(
+            "INSERT INTO supplier (supplier_id) VALUES (?)", 
+            [externalId]
+        );
+    } else if (type === 'Household') { // household
+        await p.query( // add as organization first since a household is also an org
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+            [externalId, name]
+        );
+        await p.query( // then add as a household
+            "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
+            [externalId, household_size]
+        );
+    } else if (type === 'Organization') { // organization
+        await p.query(
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+            [externalId, name]
+        );
+    } 
+    await p.commit();
+    return res.status(201).json({
+      message: "Contact added successfully",
+      externalId,
+      type,
+    });
+
+  } catch (err) {
+    await p.rollback(); // roll back all inserts if any query fails
+    console.error("Error adding contact:", err);
+    return res.status(500).json({
+      error: "Failed to add contact",
+      code: err?.code,
+      sqlMessage: err?.sqlMessage,
+    });
+  }
+});
+
+// update contact
+app.put("/external-contacts/:id", async (req, res) => {
+    const { type, name, phone_number, address, email_opt_out, household_size } = req.body
+    if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
+        return res.status(400).json({error: "Choose a valid contact type"})
+    }
+    if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
+        return res.status(400).json({error: "Household size must be a positive whole number"})
+    }
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+        const [typeRows] = await p.query(
+            `SELECT CASE
+                WHEN h.household_id IS NOT NULL THEN 'Household'
+                WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
+                WHEN d.donor_id IS NOT NULL THEN 'Donor'
+                WHEN o.org_id IS NOT NULL THEN 'Organization'
+                ELSE 'Other'
+             END AS type
+             FROM external_contact ec
+             LEFT JOIN household h ON ec.external_id = h.household_id
+             LEFT JOIN supplier s ON ec.external_id = s.supplier_id
+             LEFT JOIN donor d ON ec.external_id = d.donor_id
+             LEFT JOIN external_org o ON ec.external_id = o.org_id
+             WHERE ec.external_id = ?`,
+            [req.params.id]
+        )
+        if (!typeRows.length) {
+            await p.rollback()
+            return res.status(404).json({error: "Contact not found"})
+        }
+        await p.query(
+            "UPDATE external_contact SET name = ?, phone_number = ?, address = ? WHERE external_id = ?",
+            [name, phone_number || null, address || null, req.params.id]
+        )
+        await p.query(
+            `UPDATE contact c
+             JOIN external_contact ec ON ec.email = c.email
+             SET c.name = ?, c.phone_number = ?, c.address = ?, c.email_opt_out = ?
+             WHERE ec.external_id = ?`,
+            [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
+        )
+        const previousType = typeRows[0].type
+        if (previousType !== type) {
+            if (previousType === 'Household') {
+                await p.query("DELETE FROM household WHERE household_id = ?", [req.params.id])
+            }
+            if (previousType === 'Household' || previousType === 'Organization') {
+                await p.query("DELETE FROM external_org WHERE org_id = ?", [req.params.id])
+            } else if (previousType === 'Supplier') {
+                await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
+            } else if (previousType === 'Donor') {
+                await p.query("DELETE FROM donor WHERE donor_id = ?", [req.params.id])
+            }
+
+            if (type === 'Donor') {
+                await p.query("INSERT INTO donor (donor_id) VALUES (?)", [req.params.id])
+            } else if (type === 'Supplier') {
+                await p.query("INSERT INTO supplier (supplier_id) VALUES (?)", [req.params.id])
+            } else if (type === 'Household') {
+                await p.query(
+                    "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
+                    [req.params.id, name]
+                )
+                await p.query(
+                    "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
+                    [req.params.id, household_size]
+                )
+            } else {
+                await p.query(
+                    "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
+                    [req.params.id, name]
+                )
+            }
+        } else if (type === 'Household') {
+            await p.query("UPDATE external_org SET org_name = ? WHERE org_id = ?", [name, req.params.id])
+            await p.query(
+                "UPDATE household SET household_size = ? WHERE household_id = ?",
+                [household_size, req.params.id]
+            )
+        } else if (type === 'Organization') {
+            await p.query("UPDATE external_org SET org_name = ? WHERE org_id = ?", [name, req.params.id])
+        }
+        await p.commit()
+        return res.json({message: 'Contact Updated'})
+    } catch (err) {
+        await p.rollback()
+        console.error("Error updating contact:", err)
+        return res.status(500).json(err)
+    }
+});
+
+// delete contact
+app.delete("/external-contacts/:id", async (req, res) => {
+    const externalId = Number(req.params.id)
+    if (!Number.isInteger(externalId) || externalId < 1) {
+        return res.status(400).json({error: "Invalid contact ID"})
+    }
+
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+        const [contacts] = await p.query(
+            "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
+            [externalId]
+        )
+        if (!contacts.length) {
+            await p.rollback()
+            return res.status(404).json({error: "Contact not found"})
+        }
+
+        const {email} = contacts[0]
+        await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
+        await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
+        await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
+        await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
+        await p.query("DELETE FROM ext_id_surrogate_key WHERE external_id = ?", [externalId])
+        await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
+
+        if (email) {
+            await p.query(
+                `DELETE FROM contact
+                 WHERE email = ?
+                   AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+                   AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+                [email, email, email]
+            )
+        }
+
+        await p.commit()
+        return res.json({message: "Contact deleted", externalId})
+    } catch (err) {
+        await p.rollback()
+        if (err?.code === "ER_ROW_IS_REFERENCED_2") {
+            return res.status(409).json({
+                error: "Cannot delete this contact because other records depend on it",
+                code: err.code,
+            })
+        }
+        console.error("Error deleting contact:", err)
+        return res.status(500).json({
+            error: "Failed to delete contact",
+            code: err?.code,
+            sqlMessage: err?.sqlMessage,
+        })
+    }
+});
+
+// ========================= inventory ===========================
 // display inventory
 app.get("/Inventory", (req,res)=>{
     const q = "SELECT * FROM stored_item"
