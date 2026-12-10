@@ -354,6 +354,21 @@ app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 })
 
 // edit ingredient quantity
+app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const ingredient_name = req.params.ingredient_name;
+    const q = "UPDATE ingredient_for SET quantity = ? WHERE recipe_name = ? AND ingredient_name = ?"
+
+    const values=[
+    req.body.quantity
+    ]
+
+    db.query(q,[...values, item_type_name, ingredient_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingriedent quantity successfully updated.")
+    })
+})
+
 // add dietary flag
 // remove dietary flag
 
