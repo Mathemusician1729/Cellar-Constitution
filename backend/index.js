@@ -418,6 +418,17 @@ app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
     })
 })
 
+// ========================= logs ===========================
+// display item donation log
+// display monetary donation log
+// display purchase log
+// display deduction log
+
+// log item donation
+// log monetary donation
+// log purchase
+// log deduction
+
 // display admin calendar
 // add volunteer shift
 // edit volunteer shift
