@@ -370,7 +370,30 @@ app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 })
 
 // add dietary flag
+app.post("/Recipes/:item_type_name/Flags", (req,res)=>{
+    const q = "INSERT INTO dietary_flags (item_type_name, dietary_flag) VALUES (?)"
+    const values = [
+    req.params.item_type_name,
+    req.body.dietary_flag,
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Dietary flag successfully added.")
+    })
+})
+
 // remove dietary flag
+app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const dietary_flag = req.params.dietary_flag;
+    const q = "DELETE FROM dietary_flag WHERE item_type_name = ? AND dietary_flag = ?"
+
+    db.query(q,[item_type_name, dietary_flag], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Dietary flag sucessfully removed.")
+    })
+})
 
 // display admin calendar
 // add volunteer shift
