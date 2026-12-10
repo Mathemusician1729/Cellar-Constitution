@@ -298,6 +298,29 @@ app.get("/Recipes/:item_type_name", (req,res)=>{
     return res.json(data)
     })
 })
+
+// display recipe ingredients
+app.get("/Recipes/:item_type_name/Ingredients", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM ingredient_for WHERE recipe_name = ?"
+
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display recipe dietary flags
+app.get("/Recipes/:item_type_name/Flags", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM dietary_flags WHERE item_type_name = ?"
+
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // add recipe
 app.post("/Recipes", (req,res)=>{
     const q = "INSERT INTO recipe (item_type_name) VALUES (?)"
