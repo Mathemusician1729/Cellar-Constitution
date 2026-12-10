@@ -66,7 +66,7 @@ CREATE TABLE scheduled_for (
 );
 
 CREATE TABLE external_contact (
-    external_id INT NOT NULL PRIMARY KEY,
+    external_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
     phone_number VARCHAR(20),
     `name` VARCHAR(50),

@@ -3,7 +3,7 @@ import axios from 'axios'
 
 const API = 'http://localhost:8080/external-contacts'
 const TYPES = ['Donor', 'Supplier', 'Household', 'Organization']
-const emptyContact = { external_id: null, name: '', type: 'Donor', email: '', phone_number: '', address: '', email_opt_out: 0, household_size: 1 }
+const emptyContact = { external_id: null, name: '', type: 'Other', email: '', phone_number: '', address: '', email_opt_out: 0, household_size: 0 }
 
 const ContactPage = () => {
     const [contacts, setContacts] = useState([]) // all rows in contacts
@@ -55,7 +55,7 @@ const ContactPage = () => {
             loadContacts()
         } catch (err) {
             console.log(err)
-            alert(err.response?.data?.message || 'Could not save contact')
+            alert(err.response?.data?.error || err.response?.data?.sqlMessage || 'Could not save contact')
         }
     }
 
@@ -119,49 +119,64 @@ const ContactPage = () => {
 
               { /* name */}
               <label>
-                  Name
-                  <input name="name" value={selected.name} onChange={handleChange} />
+                Name
+                <input name="name" value={selected.name} onChange={handleChange} />
               </label>
 
               { /* contact type (donor, supplier, etc.) */}
               <label>
-                  Type
-                  <select name="type" value={selected.type} onChange={handleChange}>
-                      {TYPES.map((t) => (<option key={t} value={t}>{t}</option>))}
-                  </select>
+                Type
+                <select name="type" value={selected.type} onChange={handleChange} required>
+                    {TYPES.map((t) => (<option key={t} value={t}>{t}</option>))}
+                </select>
               </label>
+
+              {selected.type === 'Household' && (
+                <label>
+                  Household size
+                  <input
+                    name="household_size"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={selected.household_size}
+                    onChange={handleChange}
+                    required
+                  />
+                </label>
+              )}
 
               { /* email */}
               <label>
-                  Email
-                  <input name="email" type="email" value={selected.email} onChange={handleChange} />
+                Email
+                <input name="email" type="email" value={selected.email} onChange={handleChange} />
               </label>
 
               {/* phone number*/}
               <label>
-                  Phone
-                  <input name="phone_number" value={selected.phone_number} onChange={handleChange} />
+                Phone
+                <input name="phone_number" value={selected.phone_number} onChange={handleChange} />
               </label>
 
               {/* address */}
               <label>
-                  Address
-                  <input name="address" value={selected.address} onChange={handleChange} />
+                Address
+                <input name="address" value={selected.address} onChange={handleChange} />
               </label>
 
               {/*email opt-out option */}
               <label>
-                  <input
-                      type="checkbox"
-                      checked={!selected.email_opt_out}
-                      onChange={(e) => setSelected({ ...selected, email_opt_out: e.target.checked ? 0 : 1 })}
-                  />
-                  Subscribe to emails?
+                <input
+                  type="checkbox"
+                  checked={!selected.email_opt_out}
+                  onChange={(e) => setSelected({ ...selected, email_opt_out: e.target.checked ? 0 : 1 })}
+                />
+                Subscribe to emails?
               </label>
 
               <div>
-                  <button type="button" onClick={() => setSelected(null)}>Cancel</button>
-                  <button type="submit">Save changes</button>
+                <button type="button" onClick={() => setSelected(null)}>Cancel</button>
+                <button type="submit">Save changes</button>
               </div>
           </form>
       )}
