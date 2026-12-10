@@ -335,7 +335,7 @@ app.post("/Recipes/:item_type_name/Ingredients", (req, res)=>{
     req.body.quantity,
     ]
 
-    db.query(q[values], (err,data)=>{
+    db.query(q,[values], (err,data)=>{
     if(err) return res.json(err)
     return res.json("Ingredient successfully added.")
     })
@@ -387,7 +387,7 @@ app.post("/Recipes/:item_type_name/Flags", (req,res)=>{
 app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
     const item_type_name = req.params.item_type_name;
     const dietary_flag = req.params.dietary_flag;
-    const q = "DELETE FROM dietary_flag WHERE item_type_name = ? AND dietary_flag = ?"
+    const q = "DELETE FROM dietary_flags WHERE item_type_name = ? AND dietary_flag = ?"
 
     db.query(q,[item_type_name, dietary_flag], (err,data)=>{
     if(err) return res.json(err)
