@@ -327,7 +327,32 @@ app.delete("/Recipes/:item_type_name", (req,res)=>{
     })
 })
 // add ingredient to recipe
+app.post("/Recipes/:item_type_name/Ingredients", (req, res)=>{
+    const q = "INSERT INTO ingredient_for (ingredient_name, recipe_name, quantity) VALUES (?)"
+    const values = [
+    req.body.ingredient_name,
+    req.params.item_type_name,
+    req.body.quantity,
+    ]
+
+    db.query(q[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingredient successfully added.")
+    })
+})
+
 // remove ingredient from recipe
+app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const ingredient_name = req.params.ingredient_name;
+    const q = "DELETE FROM ingredient_for WHERE recipe_name = ? AND ingredient_name = ?"
+
+    db.query(q,[item_type_name, ingredient_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingredient successfully removed.")
+    })
+})
+
 // edit ingredient quantity
 // add dietary flag
 // remove dietary flag
