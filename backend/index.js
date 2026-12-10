@@ -45,101 +45,74 @@ app.get("/external-contacts", (req,res)=>{
 });
 
 // insert contact
-app.post("/external-contacts", (req, res) => {
-  const {externalId, contactType, email, phone_number, name, address, email_opt_out = false, householdSize,} = req.body;
+app.post("/external-contacts", async (req, res) => {
+  const {externalId, contactType, email, phone_number, name, address, email_opt_out, householdSize} = req.body;
+  const p = db.promise(); // create a promise-based connection to use await 
+  try {
+    await p.beginTransaction();
 
-  // debugger
-  const rollbackWithError = (err, status = 500, message = "Failed to add contact") => {
-    console.error("Error adding contact:", err);
-    db.rollback(() => {
-        return res.status(status).json({
-        error: message,
-        code: err?.code,
-        sqlMessage: err?.sqlMessage,
-        });
-    });
-};
-
-  db.beginTransaction((err) => {
-    if (err) {
-      console.error("Transaction start failed:", err);
-      return res.status(500).json({ error: "Failed to start transaction" });
-    }
-
-    // 1. Insert into general contact
-    db.query(
-      "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
-      [email, phone_number, name, address, email_opt_out],
-      (err) => {
-        if (err) return rollbackWithError(err);
-
-        // 2. Insert into external_contact
-        db.query(
-          "INSERT INTO external_contact (external_id, email, phone_number, name, address) VALUES (?, ?, ?, ?, ?)",
-          [externalId, email, phone_number, name, address],
-          (err, externalContact) => {
-            if (err) return rollbackWithError(err);
-
-            const Contacttype = (err) => {
-              if (err) return rollbackWithError(err);
-              db.commit((commitErr) => {
-                if (commitErr) return rollbackWithError(commitErr);
-                return res.status(201).json({message: "Contact added successfully", externalId, contactType});
-              });
-            };
-
-            // Insert into contactTypes tables
-            // donor
-            if (contactType === "Donor") { 
-              db.query(
-                "INSERT INTO donor (donor_id) VALUES (?)",
-                [externalId],
-                Contacttype
-              );
-
-            // supplier
-            } else if (contactType === "Supplier") { 
-              db.query(
-                "INSERT INTO supplier (supplier_id) VALUES (?)",
-                [externalId],
-                Contacttype
-              );
-
-            // household
-            } else if (contactType === "Household") {
-              db.query(
-                "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
-                [externalId, name],
-                (err) => {
-                  if (err) return rollbackWithError(err);
-                  db.query(
-                    "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
-                    [externalId, householdSize],
-                    Contacttype
-                  );
-                }
-              );
-
-            // organization
-            } else if (contactType === "Organization") {
-              db.query(
-                "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
-                [externalId, name],
-                Contacttype
-              );
-            } else {
-              Contacttype(null);
-            }
-          }
-        );
-      }
+    // insert into contact first
+    await p.query(
+        "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
+        [email, phone_number, name, address, email_opt_out]
     );
-  });
+
+    // insert into external contact next
+    await p.query(
+        "INSERT INTO external_contact (external_id, email, phone_number, name, address) VALUES (?, ?, ?, ?, ?)",
+        [externalId, email, phone_number, name, address]
+    );
+
+    // insert into contactTypes
+    // donor
+    if (contactType === 'Donor') { 
+        await p.query(
+            "INSERT INTO donor (donor_id) VALUES (?)",
+            [externalId]
+        );
+    } else if (contactType === 'Supplier') { // supplier
+        await p.query(
+            "INSERT INTO supplier (supplier_id) VALUES (?)", 
+            [externalId]
+        );
+    } else if (contactType === 'Household') { // household
+        await p.query( // add as organization first since a household is also an org
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+            [externalId, name]
+        );
+        await p.query( // then add as a household
+            "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
+            [externalId, householdSize]
+        );
+    } else if (contactType === 'Organization') { // organization
+        await p.query(
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+            [externalId, name]
+        );
+    } 
+    await p.commit();
+    return res.status(201).json({
+      message: "Contact added successfully",
+      externalId,
+      contactType,
+    });
+    
+  } catch (err) {
+    await p.rollback(); // roll back all inserts if any query fails
+    console.error("Error adding contact:", err);
+    return res.status(500).json({
+      error: "Failed to add contact",
+      code: err?.code,
+      sqlMessage: err?.sqlMessage,
+    });
+  }
 });
 
 // update contact
+// app.post()
 
-// delete contact
+// // delete contact
+// app.post()
 
 // ========================= inventory ===========================
 // display inventory
