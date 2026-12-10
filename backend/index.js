@@ -96,7 +96,7 @@ app.post("/external-contacts", async (req, res) => {
       externalId,
       contactType,
     });
-    
+
   } catch (err) {
     await p.rollback(); // roll back all inserts if any query fails
     console.error("Error adding contact:", err);
@@ -109,7 +109,29 @@ app.post("/external-contacts", async (req, res) => {
 });
 
 // update contact
-// app.post()
+app.put("/contact/:id", async (req, res) => {
+    const { name, phone_number, address, email_opt_out } = req.body
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+        await p.query(
+            "UPDATE external_contact SET name = ?, phone_number = ?, address = ? WHERE external_id = ?",
+            [name, phone_number || null, address || null, req.params.id]
+        )
+        await p.query(
+            `UPDATE contact c
+             JOIN external_contact ec ON ec.email = c.email
+             SET c.name = ?, c.phone_number = ?, c.address = ?, c.email_opt_out = ?
+             WHERE ec.external_id = ?`,
+            [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
+        )
+        await p.commit()
+        return res.json({message: 'Contact Updated'})
+    } catch (err) {
+        await p.rollback()
+        return res.status(500).json(err)
+    }
+});
 
 // // delete contact
 // app.post()
