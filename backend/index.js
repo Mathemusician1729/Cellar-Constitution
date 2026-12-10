@@ -25,6 +25,7 @@ app.get("/external-contacts", (req,res)=>{
     SELECT 
         ec.external_id,
         ec.name,
+        h.household_size,
         CASE
             WHEN h.household_id IS NOT NULL THEN 'Household'
             WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
@@ -209,8 +210,61 @@ app.put("/external-contacts/:id", async (req, res) => {
     }
 });
 
-// // delete contact
-// app.post()
+// delete contact
+app.delete("/external-contacts/:id", async (req, res) => {
+    const externalId = Number(req.params.id)
+    if (!Number.isInteger(externalId) || externalId < 1) {
+        return res.status(400).json({error: "Invalid contact ID"})
+    }
+
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+        const [contacts] = await p.query(
+            "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
+            [externalId]
+        )
+        if (!contacts.length) {
+            await p.rollback()
+            return res.status(404).json({error: "Contact not found"})
+        }
+
+        const {email} = contacts[0]
+        await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
+        await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
+        await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
+        await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
+        await p.query("DELETE FROM ext_id_surrogate_key WHERE external_id = ?", [externalId])
+        await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
+
+        if (email) {
+            await p.query(
+                `DELETE FROM contact
+                 WHERE email = ?
+                   AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+                   AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+                [email, email, email]
+            )
+        }
+
+        await p.commit()
+        return res.json({message: "Contact deleted", externalId})
+    } catch (err) {
+        await p.rollback()
+        if (err?.code === "ER_ROW_IS_REFERENCED_2") {
+            return res.status(409).json({
+                error: "Cannot delete this contact because other records depend on it",
+                code: err.code,
+            })
+        }
+        console.error("Error deleting contact:", err)
+        return res.status(500).json({
+            error: "Failed to delete contact",
+            code: err?.code,
+            sqlMessage: err?.sqlMessage,
+        })
+    }
+});
 
 // ========================= inventory ===========================
 // display inventory

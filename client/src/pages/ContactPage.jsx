@@ -3,7 +3,7 @@ import axios from 'axios'
 
 const API = 'http://localhost:8080/external-contacts'
 const TYPES = ['Donor', 'Supplier', 'Household', 'Organization']
-const emptyContact = { external_id: null, name: '', type: 'Other', email: '', phone_number: '', address: '', email_opt_out: 0, household_size: 0 }
+const emptyContact = { external_id: null, name: '', type: 'Donor', email: '', phone_number: '', address: '', email_opt_out: 0, household_size: 0 }
 
 const ContactPage = () => {
     const [contacts, setContacts] = useState([]) // all rows in contacts
@@ -59,6 +59,20 @@ const ContactPage = () => {
         }
     }
 
+    const handleDelete = async () => {
+        if (!selected?.external_id) return
+        if (!window.confirm(`Delete ${selected.name}?`)) return
+
+        try {
+            await axios.delete(`${API}/${selected.external_id}`)
+            setSelected(null)
+            await loadContacts()
+        } catch (err) {
+            console.log(err)
+            alert(err.response?.data?.error || err.response?.data?.sqlMessage || 'Could not delete contact')
+        }
+    }
+
   return (
     <div>
       <title>Contacts | Cellar Constitution</title>
@@ -89,6 +103,7 @@ const ContactPage = () => {
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Address</th>
+                {filter === 'Household' && <th>Household size</th>}
             </tr>
         </thead>
         <tbody>
@@ -106,6 +121,7 @@ const ContactPage = () => {
               <td>{c.email}</td>
               <td>{c.phone_number}</td>
               <td>{c.address}</td>
+              {filter === 'Household' && <td>{c.household_size ?? '-'}</td>}
             </tr>
           ))}
         </tbody>
@@ -120,7 +136,7 @@ const ContactPage = () => {
               { /* name */}
               <label>
                 Name
-                <input name="name" value={selected.name} onChange={handleChange} />
+                <input name="name" placeholder={`${selected.type} Name`} value={selected.name} onChange={handleChange} />
               </label>
 
               { /* contact type (donor, supplier, etc.) */}
@@ -149,19 +165,19 @@ const ContactPage = () => {
               { /* email */}
               <label>
                 Email
-                <input name="email" type="email" value={selected.email} onChange={handleChange} />
+                <input name="email" placeholder="example@domain.com" type="email" value={selected.email} onChange={handleChange} />
               </label>
 
               {/* phone number*/}
               <label>
                 Phone
-                <input name="phone_number" value={selected.phone_number} onChange={handleChange} />
+                <input name="phone_number" placeholder="ddd-ddd-dddd" value={selected.phone_number} onChange={handleChange} />
               </label>
 
               {/* address */}
               <label>
                 Address
-                <input name="address" value={selected.address} onChange={handleChange} />
+                <input name="address" placeholder="123 Maple Street" value={selected.address} onChange={handleChange} />
               </label>
 
               {/*email opt-out option */}
@@ -177,6 +193,9 @@ const ContactPage = () => {
               <div>
                 <button type="button" onClick={() => setSelected(null)}>Cancel</button>
                 <button type="submit">Save changes</button>
+                {selected.external_id && ( // open delete button only on an existing entry (if it has a external_id)
+                  <button type="button" onClick={handleDelete}>Delete</button>
+                )}
               </div>
           </form>
       )}

@@ -290,7 +290,9 @@ CREATE TABLE used_in (
 
 -- SELECTION QUERY --
 SELECT 
+    ec.external_id,
 	ec.name,
+    h.household_size,
     CASE
 		WHEN h.household_id IS NOT NULL THEN 'Household'
         WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
