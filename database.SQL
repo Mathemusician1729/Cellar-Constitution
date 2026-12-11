@@ -346,3 +346,55 @@ FROM inventory_deduction
 JOIN stored_item ON stored_item.batch_id = inventory_deduction.batch_id
 JOIN used_in ON used_in.batch_id = inventory_deduction.batch_id
         AND used_in.quantity = inventory_deduction.quantity;
+
+-- =================== log procedures =================
+-- references used: https://mariadb.com/docs/server/server-usage/stored-routines/stored-procedures
+--                  https://www.geeksforgeeks.org/mariadb/mariadb-procedure/
+--                  https://mariadb.com/docs/server/reference/sql-statements/programmatic-compound-statements
+--                  https://mariadb.com/docs/server/reference/sql-statements/transactions
+
+DELIMITER //
+
+-- log an item donation
+CREATE PROCEDURE log_item_donation(
+    IN parameter_donor_id INT,
+    IN parameter_item_type_name VARCHAR(30),
+    IN parameter_quantity INT,
+    IN parameter_storage_name VARCHAR(30),
+    IN parameter_date_donated DATE,
+    IN parameter_expiration_date DATE
+)
+BEGIN 
+    DECLARE v_batch_id INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+    START TRANSACTION;
+    -- register the contact as an item donor
+    INSERT IGNORE INTO ext_id_surrogate_key(external_id) VALUES (parameter_donor_id);
+    IF NOT EXISTS (SELECT * FROM item_donor WHERE donor_id = parameter_donor_id) THEN
+                    INSERT INTO item_donor(donor_id) VALUES (parameter_donor_id);
+    END IF;
+
+    -- creates a batch and saves its id; insert in storage
+    INSERT INTO stored_item(item_type_name, quantity, date_received)
+                    VALUES (parameter_item_type_name, parameter_quantity, parameter_date_donated);
+    SET v_batch_id = LAST_INSERT_ID();
+    INSERT INTO item_donated(donor_id, batch_id, date_donated)
+                    VALUES (parameter_donor_id, v_batch_id, parameter_date_donated);
+    INSERT INTO stores (storage_name, batch_id, quantity)
+                    VALUES (parameter_storage_name, v_batch_id, parameter_quantity);
+
+    -- handle expiration dates on perishable items only
+    IF parameter_expiration_date IS NOT NULL THEN
+        INSERT INTO stored_food_item (batch_id, item_type_name, expiration_date)
+            VALUES (v_batch_id, parameter_item_type_name, parameter_expiration_date);
+    END IF;
+    COMMIT;
+END; //
+
+-- log a monetary donation
+-- log a purchase
+-- log a deduction
