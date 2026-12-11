@@ -287,3 +287,21 @@ CREATE TABLE used_in (
     FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity),
     FOREIGN KEY (recipe_name) REFERENCES recipe(item_type_name)
 );
+
+-- =================== view logs =================
+-- references used: https://dev.mysql.com/doc/refman/9.7/en/comparison-operators.html#function_coalesce
+--                  https://dev.mysql.com/doc/refman/9.7/en/select.html
+
+-- view item donation
+CREATE VIEW donation_log AS 
+SELECT item_donated.date_donated,
+        COALESCE(external_contact.name, external_org.org_name) AS donor,
+        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity
+FROM item_donated
+JOIN stored_item ON stored_item.batch_id = item_donated.batch_id
+JOIN external_contact ON external_contact.external_id = item_donated.donor_id
+LEFT JOIN external_org ON external_org.org_id = item_donated.donor_id;
+
+-- view monetary donation
+-- view purchases
+-- view deductions
