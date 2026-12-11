@@ -119,36 +119,10 @@ app.post("/external-contacts", async (req, res) => {
 
 // update contact
 app.put("/external-contacts/:id", async (req, res) => {
-    const { type, name, phone_number, address, email_opt_out, household_size } = req.body
-    if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
-        return res.status(400).json({error: "Choose a valid contact type"})
-    }
-    if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
-        return res.status(400).json({error: "Household size must be a positive whole number"})
-    }
+    const { name, phone_number, address, email_opt_out } = req.body
     const p = db.promise()
     try {
         await p.beginTransaction()
-        const [typeRows] = await p.query(
-            `SELECT CASE
-                WHEN h.household_id IS NOT NULL THEN 'Household'
-                WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
-                WHEN d.donor_id IS NOT NULL THEN 'Donor'
-                WHEN o.org_id IS NOT NULL THEN 'Organization'
-                ELSE 'Other'
-             END AS type
-             FROM external_contact ec
-             LEFT JOIN household h ON ec.external_id = h.household_id
-             LEFT JOIN supplier s ON ec.external_id = s.supplier_id
-             LEFT JOIN donor d ON ec.external_id = d.donor_id
-             LEFT JOIN external_org o ON ec.external_id = o.org_id
-             WHERE ec.external_id = ?`,
-            [req.params.id]
-        )
-        if (!typeRows.length) {
-            await p.rollback()
-            return res.status(404).json({error: "Contact not found"})
-        }
         await p.query(
             "UPDATE external_contact SET name = ?, phone_number = ?, address = ? WHERE external_id = ?",
             [name, phone_number || null, address || null, req.params.id]
@@ -160,52 +134,10 @@ app.put("/external-contacts/:id", async (req, res) => {
              WHERE ec.external_id = ?`,
             [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
         )
-        const previousType = typeRows[0].type
-        if (previousType !== type) {
-            if (previousType === 'Household') {
-                await p.query("DELETE FROM household WHERE household_id = ?", [req.params.id])
-            }
-            if (previousType === 'Household' || previousType === 'Organization') {
-                await p.query("DELETE FROM external_org WHERE org_id = ?", [req.params.id])
-            } else if (previousType === 'Supplier') {
-                await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
-            } else if (previousType === 'Donor') {
-                await p.query("DELETE FROM donor WHERE donor_id = ?", [req.params.id])
-            }
-
-            if (type === 'Donor') {
-                await p.query("INSERT INTO donor (donor_id) VALUES (?)", [req.params.id])
-            } else if (type === 'Supplier') {
-                await p.query("INSERT INTO supplier (supplier_id) VALUES (?)", [req.params.id])
-            } else if (type === 'Household') {
-                await p.query(
-                    "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
-                    [req.params.id, name]
-                )
-                await p.query(
-                    "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
-                    [req.params.id, household_size]
-                )
-            } else {
-                await p.query(
-                    "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)",
-                    [req.params.id, name]
-                )
-            }
-        } else if (type === 'Household') {
-            await p.query("UPDATE external_org SET org_name = ? WHERE org_id = ?", [name, req.params.id])
-            await p.query(
-                "UPDATE household SET household_size = ? WHERE household_id = ?",
-                [household_size, req.params.id]
-            )
-        } else if (type === 'Organization') {
-            await p.query("UPDATE external_org SET org_name = ? WHERE org_id = ?", [name, req.params.id])
-        }
         await p.commit()
         return res.json({message: 'Contact Updated'})
     } catch (err) {
         await p.rollback()
-        console.error("Error updating contact:", err)
         return res.status(500).json(err)
     }
 });
@@ -234,7 +166,6 @@ app.delete("/external-contacts/:id", async (req, res) => {
         await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
         await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
         await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
-        await p.query("DELETE FROM ext_id_surrogate_key WHERE external_id = ?", [externalId])
         await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
 
         if (email) {
@@ -253,7 +184,7 @@ app.delete("/external-contacts/:id", async (req, res) => {
         await p.rollback()
         if (err?.code === "ER_ROW_IS_REFERENCED_2") {
             return res.status(409).json({
-                error: "Cannot delete this contact because other records depend on it",
+                error: "Cannot delete, other keys referenced",
                 code: err.code,
             })
         }
@@ -265,6 +196,191 @@ app.delete("/external-contacts/:id", async (req, res) => {
         })
     }
 });
+
+// ========================= volunteers ===========================
+
+// read/get staff 
+app.get("/staff", (req, res) => {
+    const q = `
+        SELECT s.internal_id, c.name
+        FROM staff s
+        JOIN internal_contact ic ON ic.internal_id = s.internal_id
+        JOIN contact c ON c.email = ic.email
+        ORDER BY c.name`
+    db.query(q, (err, data) => {
+        if (err) return res.status(500).json(err)
+        return res.json(data)
+    })
+});
+
+// read/get volunteers
+app.get("/volunteer", (req, res) => {
+    const q = `
+        SELECT
+            v.internal_id,
+            c.name,
+            ic.email,
+            c.phone_number,
+            c.address,
+            v.hours_worked,
+            v.supervisor_id,
+            sc.name AS supervisor_name
+        FROM volunteer v
+        JOIN internal_contact ic  ON ic.internal_id = v.internal_id
+        JOIN contact c            ON c.email = ic.email
+        JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
+        JOIN contact sc           ON sc.email = sic.email
+        ORDER BY c.name`
+    db.query(q, (err, data) => {
+        if (err) return res.status(500).json(err)
+        return res.json(data)
+    })
+});
+
+// add volunteer to database
+app.post("/volunteer", async (req, res) => {
+    const { name, email, phone_number, address, supervisor_id } = req.body
+    if (!name?.trim() || !email?.trim()) {
+        return res.status(400).json({ error: "Name and Email are required" })
+    }
+    if (!supervisor_id) {
+        return res.status(400).json({ error: "Choose a Supervisor" })
+    }
+
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+
+        // insert into contact first
+        await p.query(
+            "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, 0)",
+            [email.trim(), phone_number || null, name.trim(), address || null]
+        )
+
+        // then insert as internal contact
+        const [result] = await p.query(
+            "INSERT INTO internal_contact (email) VALUES (?)",
+            [email.trim()]
+        )
+        const internalId = result.insertId // get internal id
+
+        // then insert into volunteer, new volunteers start at 0 hours
+        await p.query(
+            "INSERT INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)",
+            [internalId, Number(supervisor_id)]
+        )
+        await p.commit()
+        return res.status(201).json({ message: "Volunteer added", internal_id: internalId })
+
+    } catch (err) {
+        await p.rollback()
+        if (err.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({ error: "Someone with that email already exists" })
+        }
+        if (err.code === "ER_NO_REFERENCED_ROW_2") {
+            return res.status(400).json({ error: "Supervisor must be a staff member" })
+        }
+        console.error("Error adding volunteer:", err)
+        return res.status(500).json({ error: "Failed to add volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+    }
+});
+
+// update volunteer  
+app.put("/volunteer/:id", async (req, res) => {
+    const id = Number(req.params.id)
+    const { name, phone_number, address, supervisor_id, hours_worked } = req.body
+    const hours = Number(hours_worked)
+
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" })
+    if (!supervisor_id) return res.status(400).json({ error: "Choose a supervisor" })
+    if (!Number.isInteger(hours) || hours < 0) {
+        return res.status(400).json({ error: "Hours must be a whole number, 0 or more" })
+    }
+
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+
+        const [rows] = await p.query("SELECT internal_id FROM volunteer WHERE internal_id = ?", [id])
+        if (!rows.length) {
+            await p.rollback()
+            return res.status(404).json({ error: "Volunteer not found" })
+        }
+
+        await p.query(
+            `UPDATE contact c
+             JOIN internal_contact ic ON ic.email = c.email
+             SET c.name = ?, c.phone_number = ?, c.address = ?
+             WHERE ic.internal_id = ?`,
+            [name.trim(), phone_number || null, address || null, id]
+        )
+        await p.query(
+            "UPDATE volunteer SET hours_worked = ?, supervisor_id = ? WHERE internal_id = ?",
+            [hours, Number(supervisor_id), id]
+        )
+
+        await p.commit()
+        return res.json({ message: "Volunteer updated" })
+    } catch (err) {
+        await p.rollback()
+        if (err.code === "ER_NO_REFERENCED_ROW_2") {
+            return res.status(400).json({ error: "Supervisor must be a staff member" })
+        }
+        console.error("Error updating volunteer:", err)
+        return res.status(500).json({ error: "Failed to update volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+    }
+});
+
+// delete volunteer
+app.delete("/volunteer/:id", async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id < 1) {
+        return res.status(400).json({ error: "Invalid volunteer ID" })
+    }
+
+    const p = db.promise()
+    try {
+        await p.beginTransaction()
+
+        const [rows] = await p.query(
+            `SELECT ic.email
+             FROM volunteer v
+             JOIN internal_contact ic ON ic.internal_id = v.internal_id
+             WHERE v.internal_id = ? FOR UPDATE`,
+            [id]
+        )
+        if (!rows.length) {
+            await p.rollback()
+            return res.status(404).json({ error: "Volunteer not found" })
+        }
+        const { email } = rows[0]
+
+        // scheduled_for has no foreign key to volunteer, so clean it up by hand
+        await p.query("DELETE FROM scheduled_for WHERE v_id = ?", [id])
+        await p.query("DELETE FROM volunteer WHERE internal_id = ?", [id])
+        await p.query("DELETE FROM internal_contact WHERE internal_id = ?", [id])
+
+        // remove the contact row only if nothing else uses that email
+        await p.query(
+            `DELETE FROM contact
+             WHERE email = ?
+               AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+               AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+            [email, email, email]
+        )
+
+        await p.commit()
+        return res.json({ message: "Volunteer deleted", internal_id: id })
+    } catch (err) {
+        await p.rollback()
+        if (err.code === "ER_ROW_IS_REFERENCED_2") {
+            return res.status(409).json({ error: "Cannot delete: this person is still linked to other records (for example an organization contact or a shift they manage)" })
+        }
+        console.error("Error deleting volunteer:", err)
+        return res.status(500).json({ error: "Failed to delete volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+    }
+});
+
 
 // ========================= inventory ===========================
 // display inventory
