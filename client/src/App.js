@@ -47,46 +47,65 @@ import ContactPageAdmin from "./pages/admin/ContactPageAdmin";
 import NotFound from "./pages/NotFound";
 
 function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          {/* login page */}
-          <Route path="/" element={<Homepage />} />
-          <Route path="/login/:role" element={<Login />} />
+    return (
+	    <div className="App">
+	    <BrowserRouter>
+            <Routes>
+            {/* login page */}
+            <Route path="/" element={<Homepage />} />
+            <Route path="/login/:role" element={<Login />} />
 
-		  {/* admin */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <HomeLayout />
-              </ProtectedRoute>
-            }
-          >
-			<Route index element={<h1>Admin Dashboard</h1>} />
-				<Route path="database" element={<Database />} />
-				<Route path="staff-accounts" element={<StaffAccounts />} />
-				<Route path="organization" element={<Organization />} />
-				<Route path="contacts" element={<ContactPageAdmin />} />
-          </Route>
+	/* Delete these later; they are just here so we can develop the pages before the login */
+	/*
+	   <Route path="inventory" element={<Inventory />} />
+            <Route path="inventory/add" element={<AddItem />} />
+            <Route path="inventory/edit/:batch_id" element={<EditItem />} />
 
-          {/* staff */}
-          <Route
-            path="/staff"
-            element={
-              <ProtectedRoute allowedRoles={['staff']}>
+            <Route path="storages" element={<Storages />} />
+            <Route path="storages/add" element={<AddStorage />} />
+            <Route path="storages/edit/:storage_name" element={<EditStorage />} />
+
+            <Route path="item-types" element={<ItemTypes />} />
+            <Route path="item-types/add" element={<AddItemType />} />
+            <Route path="item-types/edit/:type_name" element={<EditItemType />} />
+
+            <Route path="storage-types" element={<StorageTypes />} />
+            <Route path="storage-types/add" element={<AddStorageType />} />
+            <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
+	    /*
+
+	{/* admin */}
+            <Route
+        path="/admin"
+        element={
+		<ProtectedRoute allowedRoles={['admin']}>
                 <HomeLayout />
-              </ProtectedRoute>
-            }
-          >
+		</ProtectedRoute>
+        }
+            >
+	    <Route index element={<h1>Admin Dashboard</h1>} />
+	    <Route path="database" element={<Database />} />
+	    <Route path="staff-accounts" element={<StaffAccounts />} />
+	    <Route path="organization" element={<Organization />} />
+	    <Route path="contacts" element={<ContactPageAdmin />} />
+            </Route>
+
+        {/* staff */}
+            <Route
+        path="/staff"
+        element={
+		<ProtectedRoute allowedRoles={['staff']}>
+                <HomeLayout />
+		</ProtectedRoute>
+        }
+            >
             <Route index element={<Home />} />
-				<Route path="calendar" element={<Calendar />} />
-				<Route path="volunteers" element={<Volunteers />} />
-				<Route path="contacts" element={<ContactPage />} />
-				<Route path="donations" element={<DonationLog />} />
-				<Route path="recipes" element={<Recipes />} />
-				<Route path='email' element={<Email />} />
+	    <Route path="calendar" element={<Calendar />} />
+	    <Route path="volunteers" element={<Volunteers />} />
+	    <Route path="contacts" element={<ContactPage />} />
+	    <Route path="donations" element={<DonationLog />} />
+	    <Route path="recipes" element={<Recipes />} />
+	    <Route path='email' element={<Email />} />
 
             <Route path="inventory" element={<Inventory />} />
             <Route path="inventory/add" element={<AddItem />} />
@@ -103,28 +122,31 @@ function App() {
             <Route path="storage-types" element={<StorageTypes />} />
             <Route path="storage-types/add" element={<AddStorageType />} />
             <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
-          </Route>
+            </Route>
 
-          {/* volunteers */}
-          <Route
-            path="/volunteer"
-            element={
-              <ProtectedRoute allowedRoles={['volunteer']}>
+
+
+
+        {/* volunteers */}
+            <Route
+        path="/volunteer"
+        element={
+		<ProtectedRoute allowedRoles={['volunteer']}>
                 <HomeLayout />
-              </ProtectedRoute>
-            }
-          >
+		</ProtectedRoute>
+        }
+            >
             <Route index element={<VolunteerHome />} />
-            	<Route path="calendar" element={<VolunteerCalendar />} />
-				<Route path="hours" element={<VolunteerHours />} />
-          </Route>
+            <Route path="calendar" element={<VolunteerCalendar />} />
+	    <Route path="hours" element={<VolunteerHours />} />
+            </Route>
 
-          {/* if invalid, redirect to not found page */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </div>
-  );
+        {/* if invalid, redirect to not found page */}
+            <Route path="*" element={<NotFound />} />
+            </Routes>
+	    </BrowserRouter>
+	    </div>
+    );
 }
 
 export default App;

@@ -268,7 +268,7 @@ app.delete("/external-contacts/:id", async (req, res) => {
 
 // ========================= inventory ===========================
 // display inventory
-app.get("/Inventory", (req,res)=>{
+app.get("/inventory", (req,res)=>{
     const q = "SELECT * FROM stored_item"
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -277,7 +277,7 @@ app.get("/Inventory", (req,res)=>{
 })
 
 // fetch stored item
-app.get("/Inventory/:batch_id", (req, res)=>{
+app.get("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
     const q =  "SELECT * FROM stored_item WHERE batch_id = ?"
 
@@ -288,7 +288,7 @@ app.get("/Inventory/:batch_id", (req, res)=>{
 })
 
 // add stored item
-app.post("/Inventory", (req, res)=>{
+app.post("/inventory", (req, res)=>{
     const q = "INSERT INTO stored_item (item_type_name, quantity, date_received) VALUES (?)"
     const values = [
 	req.body.item_type_name,
@@ -303,7 +303,7 @@ app.post("/Inventory", (req, res)=>{
 })
 
 // delete stored item
-app.delete("/Inventory/:batch_id", (req, res)=>{
+app.delete("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
     const q =  "DELETE FROM stored_item WHERE batch_id = ?"
 
@@ -314,7 +314,7 @@ app.delete("/Inventory/:batch_id", (req, res)=>{
 })
 
 // edit stored item
-app.put("/Inventory/:batch_id", (req, res)=>{
+app.put("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
     const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ? WHERE batch_id = ?";
 
@@ -331,7 +331,7 @@ app.put("/Inventory/:batch_id", (req, res)=>{
 })
 
 // display storages
-app.get("/Storages", (req,res)=>{
+app.get("/storages", (req,res)=>{
     const q = "SELECT * FROM storage"
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -340,7 +340,7 @@ app.get("/Storages", (req,res)=>{
 })
 
 // fetch storage
-app.get("/Storages/:storage_name", (req, res)=>{
+app.get("/storages/:storage_name", (req, res)=>{
     const storage_name = req.params.storage_name;
     const q =  "SELECT * FROM storage WHERE storage.storage_name = ?"
 
@@ -352,7 +352,7 @@ app.get("/Storages/:storage_name", (req, res)=>{
 })
 
 // add storage
-app.post("/Storages", (req, res)=>{
+app.post("/storages", (req, res)=>{
     const q = "INSERT INTO storage (`storage_name`, `type_name`, capacity, location) VALUES (?)"
     const values = [
 	req.body.storage_name,
@@ -368,7 +368,7 @@ app.post("/Storages", (req, res)=>{
 })
 
 // delete storage
-app.delete("/Storages/:storage_name", (req, res)=>{
+app.delete("/storages/:storage_name", (req, res)=>{
     const storage_name = req.params.storage_name;
     const q =  "DELETE FROM storage WHERE storage_name = ?"
 
@@ -379,7 +379,7 @@ app.delete("/Storages/:storage_name", (req, res)=>{
 })
 
 // edit storage
-app.put("/Storages/:storage_name", (req, res)=>{
+app.put("/storages/:storage_name", (req, res)=>{
     const storage_name = req.params.storage_name;
     const q =  "UPDATE storage SET type_name=?, capacity = ?, location = ? WHERE storage_name = ?";
 
@@ -396,7 +396,7 @@ app.put("/Storages/:storage_name", (req, res)=>{
 })
 
 // display item types
-app.get("/ItemTypes", (req,res)=>{
+app.get("/item-types", (req,res)=>{
     const q = "SELECT * FROM item_type"
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -405,7 +405,7 @@ app.get("/ItemTypes", (req,res)=>{
 })
 
 // fetch item type
-app.get("/ItemTypes/:type_name", (req, res)=>{
+app.get("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     console.log(type_name)
     const q =  "SELECT * FROM item_type WHERE item_type.type_name = ?"
@@ -419,7 +419,7 @@ app.get("/ItemTypes/:type_name", (req, res)=>{
 
 
 // add item type
-app.post("/ItemTypes", (req, res)=>{
+app.post("/item-types", (req, res)=>{
     const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, perishable, storage_type_name) VALUES (?)"
     //nutrition values?
     const values = [
@@ -436,7 +436,7 @@ app.post("/ItemTypes", (req, res)=>{
 })
 
 // delete item type
-app.delete("/ItemTypes/:type_name", (req, res)=>{
+app.delete("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     const q =  "DELETE FROM item_type WHERE type_name = ?"
 
@@ -447,7 +447,7 @@ app.delete("/ItemTypes/:type_name", (req, res)=>{
 })
 
 // edit item type
-app.put("/ItemTypes/:type_name", (req, res)=>{
+app.put("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     const q =  "UPDATE item_type SET `unit_quantity`=?, `perishable`=?, `storage_type_name`=? WHERE type_name = ?";
 
@@ -464,7 +464,7 @@ app.put("/ItemTypes/:type_name", (req, res)=>{
 })
 
 // display storage types
-app.get("/StorageTypes", (req,res)=>{
+app.get("/storage-types", (req,res)=>{
     const q = "SELECT * FROM storage_type"
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -473,7 +473,7 @@ app.get("/StorageTypes", (req,res)=>{
 })
 
 // fetch storage type
-app.get("/StorageTypes/:type_name", (req, res)=>{
+app.get("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     console.log(type_name)
     const q =  "SELECT * FROM storage_type WHERE storage_type.type_name = ?"
@@ -485,7 +485,7 @@ app.get("/StorageTypes/:type_name", (req, res)=>{
     })
 })
 // add storage type
-app.post("/StorageTypes", (req, res)=>{
+app.post("/storage-types", (req, res)=>{
     const q = "INSERT INTO storage_type (`type_name`, `temperature`) VALUES (?)"
 
     const values = [
@@ -500,7 +500,7 @@ app.post("/StorageTypes", (req, res)=>{
 })
 
 // delete storage type
-app.delete("/StorageTypes/:type_name", (req, res)=>{
+app.delete("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     const q =  "DELETE FROM storage_type WHERE type_name = ?"
 
@@ -511,7 +511,7 @@ app.delete("/StorageTypes/:type_name", (req, res)=>{
 })
 
 // edit storage type
-app.put("/StorageTypes/:type_name", (req, res)=>{
+app.put("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     const q =  "UPDATE storage_type SET `temperature`=?";
 

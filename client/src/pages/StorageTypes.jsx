@@ -10,7 +10,7 @@ const StorageTypes = () => {
     useEffect(()=>{
 	const fetchAllStorageTypes = async() =>{
 	    try{
-		const res = await axios.get("http://localhost:8080/StorageTypes")
+		const res = await axios.get("http://localhost:8080/storage-types")
 		console.log(res)
 		setStorageTypes(res.data);
 	    }catch(err){
@@ -22,7 +22,7 @@ const StorageTypes = () => {
 
     const handleDelete = async (type_name) =>{
 	try{
-	    await axios.delete("http://localhost:8080/StorageTypes/"+type_name)
+	    await axios.delete("http://localhost:8080/storage-types/"+type_name)
 	    window.location.reload()
 	}catch(err){
 	    console.log(err)
@@ -38,11 +38,13 @@ const StorageTypes = () => {
 	      	    <h2>{storage_type.type_name}</h2>
 	      	     <p>Temperature: {storage_type.temperature}°C</p>
 		     <button className="delete" onClick={()=>handleDelete(storage_type.type_name)}>Delete</button>
-		     <button className="edit"><Link to={`/EditStoragetype/${storage_type.type_name}`}>Update</Link></button>
+		     <button className="edit"><Link to={`/storage-types/edit/${storage_type.type_name}`}>Update</Link></button>
 	 	</div>
 	     ))}
 	 </div>
-	<button><Link to="/AddStorageType">Add new storage type</Link></button>
+	<button><Link to="/storage-types/add">Add new storage type</Link></button>
+	<button><Link to="/storages">View storages</Link></button>
+	<button><Link to="/inventory">Back to inventory</Link></button>
     </div> )	    
 	     };
 

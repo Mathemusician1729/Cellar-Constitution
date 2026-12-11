@@ -10,7 +10,7 @@ const Storages = () => {
     useEffect(()=>{
 	const fetchAllStorages = async() =>{
 	    try{
-		const res = await axios.get("http://localhost:8080/Storages")
+		const res = await axios.get("http://localhost:8080/storages")
 		console.log(res)
 		setStorages(res.data);
 	    }catch(err){
@@ -22,7 +22,7 @@ const Storages = () => {
 
     const handleDelete = async (storage_name) =>{
 	try{
-	    await axios.delete("http://localhost:8080/Storages/"+storage_name)
+	    await axios.delete("http://localhost:8080/storages/"+storage_name)
 	    window.location.reload()
 	}catch(err){
 	    console.log(err)
@@ -40,12 +40,13 @@ const Storages = () => {
 			<p>Capacity: {storage.capacity}L</p>
 	     		<p>Location: {storage.location}</p>
 			<button className="delete" onClick={()=>handleDelete(storage.storage_name)}>Delete</button>
-			<button className="edit"><Link to={`/EditStorage/${storage.storage_name}`}>Update</Link></button>
+			<button className="edit"><Link to={`/storages/edit/${storage.storage_name}`}>Update</Link></button>
 	 	    </div>
 		))}
 	    </div>
-	    <button><Link to="/AddStorage">Add new storage</Link></button>
-	    <button><Link to="/StorageTypes">View storage types</Link></button>
+	    <button><Link to="/storages/add">Add new storage</Link></button>
+	    <button><Link to="/storage-types">View storage types</Link></button>
+	    <button><Link to="/inventory">Back to inventory</Link></button>
 
 	    
 	</div> )	    
@@ -54,3 +55,4 @@ const Storages = () => {
 export default Storages
 
 //display temperature
+//(figure out how foreign keys work)

@@ -14,13 +14,13 @@ const EditItem = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    console.log(location.pathname.split("/")[2])
-    const batch_id = location.pathname.split("/")[2]
+    console.log(location.pathname.split("/")[3])
+    const batch_id = location.pathname.split("/")[3]
 
     useEffect(()=>{
 	const fetchItem = async (itemName) =>{
 	    try{
-		const res = await axios.get("http://localhost:8080/Inventory/"+batch_id)
+		const res = await axios.get("http://localhost:8080/inventory/"+batch_id)
 		console.log(res)
 		setItem(res.data[0])
 	    }catch(err){
@@ -33,8 +33,8 @@ const EditItem = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.put("http://localhost:8080/Inventory/"+batch_id, item)
-	    navigate("/Inventory")
+	    await axios.put("http://localhost:8080/inventory/"+batch_id, item)
+	    navigate("/inventory")
 	}
 	catch(err){
 	    console.log(err)

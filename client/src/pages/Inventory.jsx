@@ -10,7 +10,7 @@ const Inventory = () => {
     useEffect(()=>{
 	const fetchAllStoredItems = async() =>{
 	    try{
-		const res = await axios.get("http://localhost:8080/Inventory")
+		const res = await axios.get("http://localhost:8080/inventory")
 		console.log(res)
 		setStoredItems(res.data);
 	    }catch(err){
@@ -22,7 +22,7 @@ const Inventory = () => {
 
     const handleDelete = async (id) =>{
 	try{
-	    await axios.delete("http://localhost:8080/Inventory/"+id)
+	    await axios.delete("http://localhost:8080/inventory/"+id)
 	    window.location.reload()
 	}catch(err){
 	    console.log(err)
@@ -40,12 +40,17 @@ const Inventory = () => {
  	     	     <p>Quantity: {stored_item.quantity}</p>
 		     <p>Date received: {stored_item.date_received == null ? "[null]" : stored_item.date_received}</p>
  		     <button className="delete" onClick={()=>handleDelete(stored_item.batch_id)}>Delete</button>
- 		     <button className="edit"><Link to={`/EditItem/${stored_item.batch_id}`}>Update</Link></button>
+ 		     <button className="edit"><Link to={`/inventory/edit/${stored_item.batch_id}`}>Update</Link></button>
  	 	</div>
  	     ))}
  	 </div>
- 	<button><Link to="/AddItem">Add new item</Link></button>
+ 	<button><Link to="/inventory/add">Add new item</Link></button>
+	<button><Link to="/item-types">View Item types</Link></button>
+	<button><Link to="/storages">View Storages</Link></button>
+	<button><Link to="/">"</Link></button>
      </div> )	    
 	     };
 
 export default Inventory
+
+// Display item type info

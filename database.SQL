@@ -185,13 +185,14 @@ CREATE TABLE storage (
 CREATE TABLE stores (
     storage_name VARCHAR(50) NOT NULL,
     batch_id INT NOT NULL,
-    quantity INT NOT NULL,
+    quantity FLOAT(32) NOT NULL,
     PRIMARY KEY (storage_name, batch_id)
 );
 
 CREATE TABLE item_type (
     type_name VARCHAR(50) NOT NULL PRIMARY KEY,
-    unit_quantity VARCHAR(20) NOT NULL,
+    unit_quantity FLOAT(32),
+    measurement_unit VARCHAR(20),
     perishable BOOLEAN NOT NULL,
     storage_type_name VARCHAR(50),
     FOREIGN KEY (storage_type_name) REFERENCES storage_type(type_name)
@@ -228,7 +229,7 @@ CREATE TABLE ingredient_for (
 CREATE TABLE stored_item (
     batch_id INT NOT NULL AUTO_INCREMENT,
     item_type_name VARCHAR(50) NOT NULL,
-    quantity INT NOT NULL,
+    quantity FLOAT(32) NOT NULL,
     date_received DATE,
     PRIMARY KEY (batch_id),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
