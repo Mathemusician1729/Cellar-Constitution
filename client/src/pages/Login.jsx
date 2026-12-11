@@ -13,7 +13,15 @@ const LoginPage = () =>  {
 
     const handleSubmit = (e) => {
         e.preventDefault()
-        login(role, keepSignin)  
+        const SigninRole = String(role).toLowerCase()
+        const identifier = username.trim()
+
+        if (SigninRole === 'volunteer' && !identifier) {
+            alert('Enter the organization email associated with your volunteer account.')
+            return
+        }
+
+        login(SigninRole, keepSignin, SigninRole === 'volunteer' ? identifier : undefined)
         navigate(homeFor(role))
     }
 
@@ -39,11 +47,6 @@ const LoginPage = () =>  {
             {role === 'Volunteer' && (
                 <p>
                     Not a Volunteer yet? <Link to='/'>Sign up to volunteer</Link>
-                </p>
-            )}
-            {role === 'Admin' && (
-                <p>
-                    Setting up your food bank for the first time? <Link to='/'>Register your Organization</Link>
                 </p>
             )}
             </form>

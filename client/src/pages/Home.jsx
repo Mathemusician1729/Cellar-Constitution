@@ -27,6 +27,7 @@ const Home = () => {
 
   const { stats, todaysShifts, expiringSoon } = data 
 
+  // convert money into currency value
   const money = stats.donationsTotal.toLocaleString('en-CA', {
     style: 'currency',
     currency: 'CAD',
@@ -100,7 +101,7 @@ const Home = () => {
                   <tr key={`${s.role}-${s.start_time}-${s.location}`}>
                     <td>{s.start_time} - {s.end_time}</td>
                     <td>{s.role}</td>
-                    <td>{s.volunteers}/{s.maxVolunteers ?? '-'}</td>
+                    <td>{s.volunteers} / {s.maxVolunteers ?? '-'}</td>
                     <td>{s.manager || '-'}</td>
                   </tr>
                 ))}

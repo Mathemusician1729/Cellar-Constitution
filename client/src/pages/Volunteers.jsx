@@ -79,14 +79,14 @@ const Volunteers = () => {
       alert('Name and email are required')
       return
     }
-    if (!form.supervisor_id) {
+    if (isEditing && !form.supervisor_id) {
       alert('Choose a supervisor')
       return
     }
 
     const payload = {
       ...form,
-      supervisor_id: Number(form.supervisor_id),
+      ...(form.supervisor_id ? { supervisor_id: Number(form.supervisor_id) } : {}),
       hours_worked: Number(form.hours_worked),
     }
 

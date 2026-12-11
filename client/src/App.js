@@ -36,6 +36,7 @@ import Recipes from "./pages/recipes";
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
 import VolunteerHome from "./pages/volunteer/VolunteerHome";
 import VolunteerHours from "./pages/volunteer/Hours";
+import VolunteerSignup from "./pages/volunteer/VolunteerSignUp";
 
 // Admin
 import Database from "./pages/admin/Database";
@@ -54,6 +55,7 @@ function App() {
             {/* login page */}
             <Route path="/" element={<Homepage />} />
             <Route path="/login/:role" element={<Login />} />
+            <Route path="/volunteer-signup" element={< VolunteerSignup/>}/>
 
 	/* Delete these later; they are just here so we can develop the pages before the login */
 	/*
@@ -124,9 +126,6 @@ function App() {
             <Route path="storage-types/add" element={<AddStorageType />} />
             <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
             </Route>
-
-
-
 
         {/* volunteers */}
             <Route
