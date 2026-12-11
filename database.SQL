@@ -359,12 +359,12 @@ DELIMITER //
 
 -- log an item donation
 CREATE PROCEDURE log_item_donation(
-    IN parameter_donor_id INT,
-    IN parameter_item_type_name VARCHAR(30),
-    IN parameter_quantity INT,
-    IN parameter_storage_name VARCHAR(30),
-    IN parameter_date_donated DATE,
-    IN parameter_expiration_date DATE
+    IN p_donor_id INT,
+    IN p_item_type_name VARCHAR(30),
+    IN p_quantity INT,
+    IN p_storage_name VARCHAR(30),
+    IN p_date_donated DATE,
+    IN p_expiration_date DATE
 )
 BEGIN 
     DECLARE v_batch_id INT;
@@ -375,30 +375,30 @@ BEGIN
     END;
     START TRANSACTION;
     -- register the contact as an item donor
-    INSERT IGNORE INTO ext_id_surrogate_key(external_id) VALUES (parameter_donor_id);
-    IF NOT EXISTS (SELECT * FROM item_donor WHERE donor_id = parameter_donor_id) THEN
-                    INSERT INTO item_donor(donor_id) VALUES (parameter_donor_id);
+    INSERT IGNORE INTO ext_id_surrogate_key(external_id) VALUES (p_donor_id);
+    IF NOT EXISTS (SELECT * FROM item_donor WHERE donor_id = p_donor_id) THEN
+                    INSERT INTO item_donor(donor_id) VALUES (p_donor_id);
     END IF;
 
     -- creates a batch and saves its id; insert in storage
     INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (parameter_item_type_name, parameter_quantity, parameter_date_donated);
+                    VALUES (p_item_type_name, p_quantity, p_date_donated);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_donated(donor_id, batch_id, date_donated)
-                    VALUES (parameter_donor_id, v_batch_id, parameter_date_donated);
+                    VALUES (p_donor_id, v_batch_id, p_date_donated);
     INSERT INTO stores (storage_name, batch_id, quantity)
-                    VALUES (parameter_storage_name, v_batch_id, parameter_quantity);
+                    VALUES (p_storage_name, v_batch_id, p_quantity);
 
     -- handle expiration dates on perishable items only
-    IF parameter_expiration_date IS NOT NULL THEN
+    IF p_expiration_date IS NOT NULL THEN
         INSERT INTO stored_food_item (batch_id, item_type_name, expiration_date)
-            VALUES (v_batch_id, parameter_item_type_name, parameter_expiration_date);
+            VALUES (v_batch_id, p_item_type_name, p_expiration_date);
     END IF;
     COMMIT;
 END; //
 
 -- log a monetary donation
-CREATE PROCEDURE log_monetary_donation(IN parameter_donor_id INT, IN parameter_amount DECIMAL(10,2))
+CREATE PROCEDURE log_monetary_donation(IN p_donor_id INT, IN p_amount DECIMAL(10,2))
 BEGIN 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -406,7 +406,7 @@ BEGIN
         RESIGNAL;
     END;
     START TRANSACTION;
-    INSERT IGNORE INTO donor(donor_id) VALUES (parameter_donor_id);
+    INSERT IGNORE INTO donor(donor_id) VALUES (p_donor_id);
     INSERT INTO monetary_donation(timestamp, amount, donor_id)
                     VALUES (NOW(), p_amount, p_donor_id);
     COMMIT;
@@ -414,13 +414,13 @@ END; //
 
 -- log a purchase
 CREATE PROCEDURE log_purchase(
-    IN parameter_seller_id INT,
-    IN parameter_item_type_name VARCHAR(30),
-    IN parameter_quantity INT,
-    IN parameter_storage_name VARCHAR(30),
-    IN parameter_price DECIMAL(10,2),
-    IN parameter_date_purchased DATE,
-    IN parameter_expiration_date DATE
+    IN p_seller_id INT,
+    IN p_item_type_name VARCHAR(30),
+    IN p_quantity INT,
+    IN p_storage_name VARCHAR(30),
+    IN p_price DECIMAL(10,2),
+    IN p_date_purchased DATE,
+    IN p_expiration_date DATE
 )
 BEGIN
     DECLARE v_batch_id INT;
@@ -431,34 +431,34 @@ BEGIN
     END;
     START TRANSACTION;
     -- register the contact as a seller
-    INSERT IGNORE INTO ext_id_surrogate_key(external_id) VALUES (parameter_seller_id);
-    INSERT IGNORE INTO seller(seller_id) VALUES (parameter_seller_id);
+    INSERT IGNORE INTO ext_id_surrogate_key(external_id) VALUES (p_seller_id);
+    INSERT IGNORE INTO seller(seller_id) VALUES (p_seller_id);
 
     -- creates a batch and saves its id; insert in storage
     INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (parameter_item_type_name, parameter_quantity, parameter_date_purchased);
+                    VALUES (p_item_type_name, p_quantity, p_date_purchased);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_purchased(seller_id, batch_id, price, date_purchased)
-                    VALUES (parameter_seller_id, v_batch_id, parameter_price, parameter_date_purchased);
+                    VALUES (p_seller_id, v_batch_id, p_price, p_date_purchased);
     INSERT INTO stores(storage_name, batch_id, quantity)
-                    VALUES (parameter_storage_name, v_batch_id, parameter_quantity);
+                    VALUES (p_storage_name, v_batch_id, p_quantity);
 
     -- handle expiration dates on perishable items only
-    IF parameter_expiration_date IS NOT NULL THEN
+    IF p_expiration_date IS NOT NULL THEN
         INSERT INTO stored_food_item(batch_id, item_type_name, expiration_date)
-                    VALUES (v_batch_id, parameter_item_type_name, parameter_expiration_date);
+                    VALUES (v_batch_id, p_item_type_name, p_expiration_date);
     END IF;
     COMMIT;
 END; //
 
 -- log a deduction
 CREATE PROCEDURE log_deduction(
-    IN parameter_batch_id INT,
-    IN parameter_quantity INT,
-    IN parameter_type VARCHAR(30),
-    IN parameter_reason VARCHAR(100),
-    IN parameter_external_id INT,
-    IN parameter_recipe_name VARCHAR(30)
+    IN p_batch_id INT,
+    IN p_quantity INT,
+    IN p_type VARCHAR(30),
+    IN p_reason VARCHAR(100),
+    IN p_external_id INT,
+    IN p_recipe_name VARCHAR(30)
 )
 BEGIN
 DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -469,31 +469,31 @@ DECLARE EXIT HANDLER FOR SQLEXCEPTION
     START TRANSACTION;
 
     -- send error message if type input is not discarded, distributed, or used_in
-    IF parameter_type NOT IN('Discarded', 'Distributed', 'Used_in') THEN
+    IF p_type NOT IN('Discarded', 'Distributed', 'Used_in') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Type must be discarded, distributed, or used_in.";
     END IF;
     
     -- change the quantity amount if there is enough stock for the deduction
-    UPDATE stored_item SET QUANTITY = quantity - parameter_quantity
-                    WHERE batch_id = parameter_batch_id AND quantity >= parameter_quantity;
+    UPDATE stored_item SET QUANTITY = quantity - p_quantity
+                    WHERE batch_id = p_batch_id AND quantity >= p_quantity;
     IF ROW_COUNT() = 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Not enough in stock.";
     END IF;
-    UPDATE stores SET quantity = GREATEST(quantity - parameter_quantity, 0) 
-                    WHERE batch_id = parameter_batch_id;
+    UPDATE stores SET quantity = GREATEST(quantity - p_quantity, 0) 
+                    WHERE batch_id = p_batch_id;
 
     -- record the deduction based on type 
     INSERT INTO inventory_deduction(batch_id, timestamp, quantity) 
-                    VALUES (parameter_batch_id, NOW(), parameter_quantity);
-    IF parameter_type = 'Discarded' THEN 
+                    VALUES (p_batch_id, NOW(), p_quantity);
+    IF p_type = 'Discarded' THEN 
         INSERT INTO discarded_item(batch_id, quantity, reason) 
-                    VALUES (parameter_batch_id, parameter_quantity, parameter_reason);
-    ELSEIF parameter_type = 'Distributed' THEN
+                    VALUES (p_batch_id, p_quantity, p_reason);
+    ELSEIF p_type = 'Distributed' THEN
         INSERT INTO distributed_item(batch_id, quantity, external_id)
-                    VALUES (parameter_batch_id, parameter_quantity, parameter_external_id);
+                    VALUES (p_batch_id, p_quantity, p_external_id);
     ELSE 
         INSERT INTO used_in(batch_id, quantity, recipe_name)
-                    VALUES (parameter_batch_id, parameter_quantity, parameter_recipe_name);
+                    VALUES (p_batch_id, p_quantity, p_recipe_name);
     END IF;
     COMMIT;
 END; //
