@@ -319,3 +319,30 @@ FROM item_purchased
 JOIN stored_item ON stored_item.batch_id = item_purchased.batch_id
 JOIN external_contact ON external_contact.external_id = item_purchased.seller_id
 LEFT JOIN external_org ON external_org.org_id = item_purchased.seller_id;
+
+-- view deductions
+CREATE VIEW deduction_log AS
+SELECT inventory_deduction.timestamp, inventory_deduction.batch_id, 
+        inventory_deduction.quantity, stored_item.item_type_name, 
+        'Discarded' AS type, discarded_item.reason AS detail
+FROM inventory_deduction
+JOIN stored_item ON stored_item.batch_id = inventory_deduction.batch_id
+JOIN discarded_item ON discarded_item.batch_id = inventory_deduction.batch_id
+        AND discarded_item.quantity = inventory_deduction.quantity
+UNION
+SELECT inventory_deduction.timestamp, inventory_deduction.batch_id,
+        inventory_deduction.quantity, stored_item.item_type_name,
+        'Distributed' AS type, external_org.org_name AS detail
+FROM inventory_deduction 
+JOIN stored_item ON stored_item.batch_id = inventory_deduction.batch_id
+JOIN distributed_item ON distributed_item.batch_id = inventory_deduction.batch_id
+        AND distributed_item.quantity = inventory_deduction.quantity
+JOIN external_org ON external_org.org_id = distributed_item.external_id
+UNION
+SELECT inventory_deduction.timestamp, inventory_deduction.batch_id,
+        inventory_deduction.quantity, stored_item.item_type_name,
+        'Used in recipe' AS type, used_in.recipe_name AS detail
+FROM inventory_deduction
+JOIN stored_item ON stored_item.batch_id = inventory_deduction.batch_id
+JOIN used_in ON used_in.batch_id = inventory_deduction.batch_id
+        AND used_in.quantity = inventory_deduction.quantity;
