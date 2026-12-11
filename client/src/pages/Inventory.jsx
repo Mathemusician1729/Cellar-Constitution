@@ -38,15 +38,16 @@ const Inventory = () => {
  	      	    <h2>{stored_item.item_type_name}</h2>
  	      	     <p>Batch ID: {stored_item.batch_id}</p>
  	     	     <p>Quantity: {stored_item.quantity}</p>
-		     <p>Date received: {stored_item.date_received == null ? "[null]" : stored_item.date_received}</p>
+		     <p>Date received: {stored_item.date_received == null ? "[null]" : (new Date(stored_item.date_received)).toDateString()}</p>
  		     <button className="delete" onClick={()=>handleDelete(stored_item.batch_id)}>Delete</button>
  		     <button className="edit"><Link to={`/inventory/edit/${stored_item.batch_id}`}>Update</Link></button>
  	 	</div>
  	     ))}
  	 </div>
  	<button><Link to="/inventory/add">Add new item</Link></button>
-	<button><Link to="/item-types">View Item types</Link></button>
+	<button><Link to="/item-types">View item types</Link></button>
 	<button><Link to="/storages">View Storages</Link></button>
+	<button><Link to="/storage-types">View storage types</Link></button>
 	<button><Link to="/">"</Link></button>
      </div> )	    
 	     };
