@@ -309,3 +309,13 @@ SELECT monetary_donation.timestamp, monetary_donation.amount,
 FROM monetary_donation
 JOIN external_contact ON external_contact.external_id = monetary_donation.donor_id
 LEFT JOIN external_org ON external_org.org_id = monetary_donation.donor_id;
+
+-- view purchases
+CREATE VIEW purchase_log AS
+SELECT item_purchase.date_purchased, item_purchased.price, 
+        COALESCE(external_contact.name, external_org.org_name) AS seller,
+        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity
+FROM item_purchased
+JOIN stored_item ON stored_item.batch_id = item_purchased.batch_id
+JOIN external_contact ON external_contact.external_id = item_purchased.seller_id
+LEFT JOIN external_org ON external_org.org_id = item_purchased.seller_id;
