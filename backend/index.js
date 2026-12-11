@@ -420,9 +420,40 @@ app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
 
 // ========================= logs ===========================
 // display item donation log
+app.get("/ItemDonationLog", (req,res)=>{
+    const q = "SELECT * FROM donation_log ORDER by date_donated DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // display monetary donation log
+app.get("/MonetaryDonationLog", (req,res)=>{
+    const q = "SELECT * FROM monetary_donation_log ORDER by timestamp DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // display purchase log
+app.get("/PurchaseLog", (req,res)=>{
+    const q = "SELECT * FROM purchase_log ORDER by date_purchased DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // display deduction log
+app.get("/DeductionLog", (req,res)=>{
+    const q = "SELECT * FROM deduction_log ORDER by timestamp DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
 
 // log item donation
 // log monetary donation
