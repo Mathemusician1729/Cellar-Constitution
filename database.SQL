@@ -303,5 +303,9 @@ JOIN external_contact ON external_contact.external_id = item_donated.donor_id
 LEFT JOIN external_org ON external_org.org_id = item_donated.donor_id;
 
 -- view monetary donation
--- view purchases
--- view deductions
+CREATE VIEW monetary_donation_log AS
+SELECT monetary_donation.timestamp, monetary_donation.amount, 
+        COALESCE(external_contact.name, external_org.org_name) AS donor
+FROM monetary_donation
+JOIN external_contact ON external_contact.external_id = monetary_donation.donor_id
+LEFT JOIN external_org ON external_org.org_id = monetary_donation.donor_id;
