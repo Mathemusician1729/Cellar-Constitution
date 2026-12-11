@@ -353,6 +353,7 @@ JOIN used_in ON used_in.batch_id = inventory_deduction.batch_id
 --                  https://mariadb.com/docs/server/reference/sql-statements/programmatic-compound-statements
 --                  https://mariadb.com/docs/server/reference/sql-statements/transactions
 --                  https://mariadb.com/docs/server/reference/data-types/numeric-data-types/decimal
+--                  https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/information-functions
 
 DELIMITER //
 
@@ -451,3 +452,50 @@ BEGIN
 END; //
 
 -- log a deduction
+CREATE PROCEDURE log_deduction(
+    IN parameter_batch_id INT,
+    IN parameter_quantity INT,
+    IN parameter_type VARCHAR(30),
+    IN parameter_reason VARCHAR(100),
+    IN parameter_external_id INT,
+    IN parameter_recipe_name VARCHAR(30)
+)
+BEGIN
+DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+    START TRANSACTION;
+
+    -- send error message if type input is not discarded, distributed, or used_in
+    IF parameter_type NOT IN('Discarded', 'Distributed', 'Used_in') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Type must be discarded, distributed, or used_in.";
+    END IF;
+    
+    -- change the quantity amount if there is enough stock for the deduction
+    UPDATE stored_item SET QUANTITY = quantity - parameter_quantity
+                    WHERE batch_id = parameter_batch_id AND quantity >= parameter_quantity;
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Not enough in stock.";
+    END IF;
+    UPDATE stores SET quantity = GREATEST(quantity - parameter_quantity, 0) 
+                    WHERE batch_id = parameter_batch_id;
+
+    -- record the deduction based on type 
+    INSERT INTO inventory_deduction(batch_id, timestamp, quantity) 
+                    VALUES (parameter_batch_id, NOW(), parameter_quantity);
+    IF parameter_type = 'Discarded' THEN 
+        INSERT INTO discarded_item(batch_id, quantity, reason) 
+                    VALUES (parameter_batch_id, parameter_quantity, parameter_reason);
+    ELSEIF parameter_type = 'Distributed' THEN
+        INSERT INTO distributed_item(batch_id, quantity, external_id)
+                    VALUES (parameter_batch_id, parameter_quantity, parameter_external_id);
+    ELSE 
+        INSERT INTO used_in(batch_id, quantity, recipe_name)
+                    VALUES (parameter_batch_id, parameter_quantity, parameter_recipe_name);
+    END IF;
+    COMMIT;
+END; //
+
+DELIMITER ;
