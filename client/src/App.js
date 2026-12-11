@@ -104,6 +104,7 @@ function App() {
 	    <Route path="volunteers" element={<Volunteers />} />
 	    <Route path="contacts" element={<ContactPage />} />
 	    <Route path="donations" element={<DonationLog />} />
+            <Route path="deductions" element={<Deductions />} />
 	    <Route path="recipes" element={<Recipes />} />
 	    <Route path='email' element={<Email />} />
 

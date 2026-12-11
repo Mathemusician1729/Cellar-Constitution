@@ -14,7 +14,7 @@ const GROUPS = [
 
 const Email = () => {
   const [people, setPeople] = useState([])  // everyone who can be emailed
-  const [groups, setGroups] = useState([])
+  const [groups, setGroups] = useState([]) // recipient groups
   const [extra, setExtra] = useState([])  // emails that are added one at a time from search (individual emailing)
   const [search, setSearch] = useState('')  // text in the search box
   const [subject, setSubject] = useState('') // email subject
@@ -103,7 +103,7 @@ const Email = () => {
         ))}
 
         <label>
-          Search contact
+          Search by contact:
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
