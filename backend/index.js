@@ -1,6 +1,7 @@
 import express from "express"
 import mysql from "mysql2"
 import cors from "cors"
+import nodemailer from "nodemailer"
 
 const app = express()
 
@@ -16,10 +17,21 @@ const db = mysql.createConnection({
     user:"root",
     password:"changeme",
     database:"cellar_constitution_db"
-})
+});
 
 // ========================= contacts ===========================
-// read contacts (all, external)
+// get all contacts
+app.get("/contacts", (req, res) => {
+    const q = `
+    SELECT * FROM contact
+    `
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// read/get external contacts
 app.get("/external-contacts", (req,res)=>{
     const q = `
     SELECT 
@@ -198,7 +210,6 @@ app.delete("/external-contacts/:id", async (req, res) => {
 });
 
 // ========================= volunteers ===========================
-
 // read/get staff 
 app.get("/staff", (req, res) => {
     const q = `
@@ -381,6 +392,95 @@ app.delete("/volunteer/:id", async (req, res) => {
     }
 });
 
+// ========================= email ===========================
+// read/get all possible email recipients, categorizing with each mass group 
+app.get('/email/recipients', (req, res) => {
+    const q = `
+    SELECT c.name, c.email, 'Volunteer' AS recipient_group
+    FROM volunteer v
+    JOIN internal_contact ic ON ic.internal_id = v.internal_id
+    JOIN contact c ON c.email = ic.email
+    WHERE c.email IS NOT NULL AND COALESCE(c.email_opt_out, 0) = 0
+
+    UNION ALL
+
+    SELECT c.name, c.email,
+        CASE
+            WHEN h.household_id IS NOT NULL THEN 'Household'
+            WHEN o.org_id IS NOT NULL THEN 'Organization'
+            WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
+            WHEN d.donor_id IS NOT NULL THEN 'Donor'
+            ELSE 'Other'
+        END AS recipient_group
+    FROM external_contact ec
+    JOIN contact c ON c.email = ec.email
+    LEFT JOIN household h ON h.household_id = ec.external_id
+    LEFT JOIN external_org o ON o.org_id = ec.external_id
+    LEFT JOIN supplier s ON s.supplier_id = ec.external_id
+    LEFT JOIN donor d ON d.donor_id = ec.external_id
+    WHERE c.email IS NOT NULL AND COALESCE(c.email_opt_out, 0) = 0
+
+    ORDER BY name
+    `
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// one shared test mail account, created the first time an email is sent
+let transporter = null
+const getTransporter = async () => {
+    if (transporter) return transporter
+    const testAccount = await nodemailer.createTestAccount()
+    transporter = nodemailer.createTransport({
+        host: "smtp.ethereal.email",
+        port: 587,
+        secure: false,
+        auth: { user: testAccount.user, pass: testAccount.pass },
+    })
+    return transporter
+}
+
+// send email 
+app.post('/email/send', async (req, res) => {
+    const {subject, message, recipients} = req.body
+    if (!subject?.trim() || !message?.trim()) {
+        return res.status(400).json({ error: "Subject & message are required" })
+    }
+    if (!Array.isArray(recipients) || recipients.length === 0) {
+        return res.status(400).json({ error: "Choose at least one recipient" })
+    }
+
+    try {
+        const [rows] = await db.promise().query(
+            "SELECT email FROM contact WHERE email IN (?) AND COALESCE(email_opt_out, 0) = 0",
+            [recipients]
+        )
+        const emails = rows.map((r) => r.email)
+        if (emails.length === 0) {
+            return res.status(400).json({ error: "None of the selected recipients can be emailed" })
+        }
+
+        const t = await getTransporter()
+        const info = await t.sendMail({
+            from: '"Cellar Constitution" <no-reply@cellar.example>',
+            to: "no-reply@cellar.example",
+            bcc: emails,                 // BCC so recipients can't see each other's addresses
+            subject: subject.trim(),
+            text: message,
+        })
+
+        return res.json({
+            message: `Email sent to ${emails.length} recipient(s)`,
+            sent: emails.length,
+            previewUrl: nodemailer.getTestMessageUrl(info), // link to view the test email
+        })
+    } catch (err) {
+        console.error("Error sending email:", err)
+        return res.status(500).json({ error: "Failed to send email", detail: err.message })
+    }
+})
 
 // ========================= inventory ===========================
 // display inventory
