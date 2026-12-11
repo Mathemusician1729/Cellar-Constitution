@@ -352,6 +352,7 @@ JOIN used_in ON used_in.batch_id = inventory_deduction.batch_id
 --                  https://www.geeksforgeeks.org/mariadb/mariadb-procedure/
 --                  https://mariadb.com/docs/server/reference/sql-statements/programmatic-compound-statements
 --                  https://mariadb.com/docs/server/reference/sql-statements/transactions
+--                  https://mariadb.com/docs/server/reference/data-types/numeric-data-types/decimal
 
 DELIMITER //
 
@@ -396,5 +397,19 @@ BEGIN
 END; //
 
 -- log a monetary donation
+CREATE PROCEDURE log_monetary_donation(IN parameter_donor_id INT, IN parameter_amount DECIMAL(10,2))
+BEGIN 
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+    START TRANSACTION;
+    INSERT IGNORE INTO donor(donor_id) VALUES (parameter_donor_id);
+    INSERT INTO monetary_donation(timestamp, amount, donor_id)
+                    VALUES (NOW(), p_amount, p_donor_id);
+    COMMIT;
+END; //
+
 -- log a purchase
 -- log a deduction
