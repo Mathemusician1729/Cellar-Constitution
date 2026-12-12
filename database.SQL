@@ -500,4 +500,46 @@ DECLARE EXIT HANDLER FOR SQLEXCEPTION
     COMMIT;
 END; //
 
+-- =================== my account =================
+CREATE PROCEDURE update_account(
+    IN p_old_email VARCHAR(50),
+    IN p_new_email VARCHAR(50),
+    IN p_name VARCHAR(50),
+    IN p_phone_number VARCHAR(20),
+    IN p_address VARCHAR(50)
+)
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;   
+    START TRANSACTION;
+
+    -- check if account exists
+    IF NOT EXISTS (SELECT * FROM internal_contact WHERE email = p_old_email) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Account not found.";
+    END IF;
+
+    -- only update details 
+    IF p_old_email = p_new_email THEN
+        UPDATE contact SET name = p_name, phone_number = p_phone_number, address = p_address 
+            WHERE email = p_old_email;
+    ELSE
+        IF EXISTS (SELECT * FROM contact WHERE email = p_new_email) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "Email is already in use.";
+        END IF;
+    
+        INSERT INTO contact(email, phone_number, name, address, email_opt_out)
+        SELECT p_new_email, p_phone_number, p_name, p_address, email_opt_out FROM contact 
+        WHERE email = p_old_email;
+
+        UPDATE internal_contact SET email = p_new_email 
+        WHERE email = p_old_email;
+        DELETE FROM contact WHERE email = p_old_email AND NOT EXISTS 
+            (SELECT * FROM external_contact WHERE email = p_old_email);
+    END IF;
+    COMMIT;
+END; //
+
 DELIMITER ;

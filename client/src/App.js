@@ -15,6 +15,7 @@ import Homepage from "./pages/homepage";
 import HomeLayout from "./pages/HomeLayout";
 import Volunteers from "./pages/Volunteers";
 import Email from "./pages/Email";
+import MyAccount from "./pages/MyAccount";
 
 import Inventory from "./pages/Inventory";
 import AddItem from "./pages/AddItem";
@@ -94,6 +95,7 @@ function App() {
 	    <Route path="staff-accounts" element={<StaffAccounts />} />
 	    <Route path="organization" element={<Organization />} />
 	    <Route path="contacts" element={<ContactPageAdmin />} />
+        <Route path="account" element={<MyAccount />} />
             </Route>
 
         {/* staff */}
@@ -117,6 +119,7 @@ function App() {
 	    <Route path="recipes" element={<Recipes />} />
             <Route path="recipes/add" element={<AddRecipe />} />
 	    <Route path='email' element={<Email />} />
+            <Route path="account" element={<MyAccount />} />
 
             <Route path="inventory" element={<Inventory />} />
             <Route path="inventory/add" element={<AddItem />} />
@@ -147,6 +150,7 @@ function App() {
             <Route index element={<VolunteerHome />} />
             <Route path="calendar" element={<VolunteerCalendar />} />
 	    <Route path="hours" element={<VolunteerHours />} />
+            <Route path="account" element={<MyAccount />} />
             </Route>
 
         {/* if invalid, redirect to not found page */}

@@ -1413,6 +1413,36 @@ app.post("/DeductionLog", (req,res)=>{
     })
 })
 
+// ========================= my account ===========================
+// get account details
+app.get("/account/:email", (req,res)=>{
+    const email = req.params.email;
+    const q = `SELECT contact.name, contact.email, contact.phone_number, contact.address, internal_contact.internal_id FROM contact 
+               JOIN internal_contact ON internal_contact.email = contact.email
+               WHERE contact.email = ?`
+
+    db.query(q,[email], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+// update account details
+app.put("/account/:email", (req,res)=>{
+    const q = "CALL update_account(?)"
+    const values = [
+    req.params.email,
+    req.body.email,
+    req.body.name,
+    req.body.phone_number == "" ? null : req.body.phone_number,
+    req.body.address == "" ? null : req.body.address
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Account successfully updated.")
+    })
+})
+
 // display admin calendar
 // add volunteer shift
 // edit volunteer shift
