@@ -7,6 +7,7 @@ const AddItemType = () => {
     const [itemType,setItemType] = useState({
 	item_type_name:"",
 	unit_quantity: null,
+	measurement_unit: null,
 	perishable: null,
 	storage_type_name: ""
 	
@@ -17,8 +18,8 @@ const AddItemType = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/ItemTypes", itemType)
-	    navigate("/ItemTypes")
+	    await axios.post("http://localhost:8080/item-types", itemType)
+	    navigate("/item-types")
 	}
 	catch(err){
 	    console.log(err)
@@ -38,7 +39,9 @@ const AddItemType = () => {
 	    <h1>Add New Item Type</h1>
 	    <input type="text" placeholder='type_name' onChange={handleChange} name="type_name"/>
 	    <input type="number" placeholder='unit_quantity' onChange={handleChange} name="unit_quantity"/>
-	    <input type="checkbox" placeholder='perishable' onChange={handleChange} name="perishable"/>
+	    <input type="text" placeholder='measurement_unit' onChange={handleChange} name="measurement_unit"/>
+	    <p>perishable
+	    <input type="checkbox" onChange={handleChange} name="perishable"/></p>
 	    <input type="text" placeholder='storage_type_name' onChange={handleChange} name="storage_type_name"/>
 	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>

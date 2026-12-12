@@ -13,8 +13,8 @@ const AddStorageType = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/StorageTypes", storageType)
-	    navigate("/StorageTypes")
+	    await axios.post("http://localhost:8080/storage-types", storageType)
+	    navigate("/storage-types")
 	}
 	catch(err){
 	    console.log(err)

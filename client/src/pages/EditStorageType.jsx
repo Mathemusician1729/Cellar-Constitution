@@ -13,13 +13,13 @@ const EditStorageType = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[2])
-    const type_name = location.pathname.split("/")[2]
+    //console.log(location.pathname.split("/")[3])
+    const type_name = location.pathname.split("/")[3]
 
     useEffect(()=>{
 	const fetchStorageType = async (storageTypeName) =>{
 	    try{
-		const res = await axios.get("http://localhost:8080/StorageTypes/"+type_name)
+		const res = await axios.get("http://localhost:8080/storage-types/"+type_name)
 		console.log(res)
 		setStorageType(res.data[0])
 		
@@ -33,8 +33,8 @@ const EditStorageType = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.put("http://localhost:8080/StorageTypes/"+type_name, storageType)
-	    navigate("/StorageTypes")
+	    await axios.put("http://localhost:8080/storage-types/"+type_name, storageType)
+	    navigate("/storage-types")
 	}
 	catch(err){
 	    console.log(err)
@@ -49,10 +49,9 @@ const EditStorageType = () => {
     console.log(storageType)
     return (
 	<div className='form'>
-	    <div className="storageType">
 		<h1>Edit Storage Type: {storageType.type_name}</h1>
-		<input type="number" placeholder={storageType.temperature} onChange={handleChange} name="temperature"/>
-	    </div>
+		<p>Temperature
+		<input type="number" placeholder={storageType.temperature} onChange={handleChange} name="temperature"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

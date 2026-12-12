@@ -11,7 +11,7 @@ CREATE TABLE contact (
 );
 
 CREATE TABLE internal_contact (
-    internal_id INT NOT NULL PRIMARY KEY,
+    internal_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
     sha256sum VARCHAR(64),
     salt VARCHAR(32),
@@ -66,7 +66,7 @@ CREATE TABLE scheduled_for (
 );
 
 CREATE TABLE external_contact (
-    external_id INT NOT NULL PRIMARY KEY,
+    external_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
     phone_number VARCHAR(20),
     `name` VARCHAR(50),
@@ -185,13 +185,14 @@ CREATE TABLE storage (
 CREATE TABLE stores (
     storage_name VARCHAR(50) NOT NULL,
     batch_id INT NOT NULL,
-    quantity INT NOT NULL,
+    quantity FLOAT(32) NOT NULL,
     PRIMARY KEY (storage_name, batch_id)
 );
 
 CREATE TABLE item_type (
     type_name VARCHAR(50) NOT NULL PRIMARY KEY,
-    unit_quantity VARCHAR(20) NOT NULL,
+    unit_quantity FLOAT(32),
+    measurement_unit VARCHAR(20),
     perishable BOOLEAN NOT NULL,
     storage_type_name VARCHAR(50),
     FOREIGN KEY (storage_type_name) REFERENCES storage_type(type_name)
@@ -228,22 +229,22 @@ CREATE TABLE ingredient_for (
 CREATE TABLE stored_item (
     batch_id INT NOT NULL AUTO_INCREMENT,
     item_type_name VARCHAR(50) NOT NULL,
-    quantity INT NOT NULL,
+    quantity FLOAT(32) NOT NULL,
     date_received DATE,
     PRIMARY KEY (batch_id),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
     );
 
 ALTER TABLE item_purchased
-ADD CONSTRAINT fk_batch_id
+ADD CONSTRAINT fk_batch_id_purchased
 FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 ALTER TABLE item_donated
-ADD CONSTRAINT fk_batch_id
+ADD CONSTRAINT fk_batch_id_donated
 FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 ALTER TABLE stores
-ADD CONSTRAINT fk_batch_id
+ADD CONSTRAINT fk_batch_id_stores
 FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 CREATE TABLE stored_food_item (
@@ -287,6 +288,25 @@ CREATE TABLE used_in (
     FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity),
     FOREIGN KEY (recipe_name) REFERENCES recipe(item_type_name)
 );
+
+-- SELECTION QUERY --
+SELECT 
+    ec.external_id,
+	ec.name,
+    h.household_size,
+    CASE
+		WHEN h.household_id IS NOT NULL THEN 'Household'
+        WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
+        WHEN d.donor_id IS NOT NULL THEN 'Donor'
+        WHEN o.org_id IS NOT NULL THEN 'Organization'
+        ELSE 'Other'
+	END AS type,
+	ec.email, ec.phone_number, ec.address
+FROM external_contact ec
+LEFT JOIN household h ON ec.external_id = h.household_id
+LEFT JOIN supplier s ON ec.external_id = s.supplier_id
+LEFT JOIN donor d ON ec.external_id = d.donor_id
+LEFT JOIN external_org o ON ec.external_id = o.org_id;
 
 -- =================== view logs =================
 -- references used: https://dev.mysql.com/doc/refman/9.7/en/comparison-operators.html#function_coalesce

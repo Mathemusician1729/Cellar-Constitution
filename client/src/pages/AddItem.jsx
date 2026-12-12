@@ -15,8 +15,8 @@ const AddItem = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/Inventory", storedItem)
-	    navigate("/Inventory")
+	    await axios.post("http://localhost:8080/inventory", storedItem)
+	    navigate("/inventory")
 	}
 	catch(err){
 	    console.log(err)

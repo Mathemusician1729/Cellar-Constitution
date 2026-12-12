@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-      "test": "echo \"Error: no test specified\" && exit 1",
-      "start": "nodemon index.js"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon index.js"
   },
   "keywords": [],
   "type": "module",
@@ -13,6 +13,7 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.6",
     "nodemon": "^3.1.14"
   }
 }
