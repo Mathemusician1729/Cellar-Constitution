@@ -8,7 +8,7 @@ const AddItem = () => {
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
-	//expiration date?
+	expiration_date: null
     });
 
     const navigate = useNavigate()
@@ -34,6 +34,7 @@ const AddItem = () => {
 	    <input type="text" placeholder='Item Type Name' onChange={handleChange} name="item_type_name"/>
 	    <input type="number" placeholder='Quantity' onChange={handleChange} name="quantity"/>
 	    <input type="date" placeholder='Date received' onChange={handleChange} name="date_received"/>
+	    <input type="date" placeholder='Expiration date' onChange={handleChange} name="expiration_date"/>
 	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>
 	

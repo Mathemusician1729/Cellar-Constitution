@@ -101,7 +101,7 @@ const Home = () => {
                   <tr key={`${s.role}-${s.start_time}-${s.location}`}>
                     <td>{s.start_time} - {s.end_time}</td>
                     <td>{s.role}</td>
-                    <td>{s.volunteers} / {s.maxVolunteers ?? '-'}</td>
+                    <td>{s.volunteers}</td>
                     <td>{s.manager || '-'}</td>
                   </tr>
                 ))}

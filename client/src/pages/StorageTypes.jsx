@@ -32,16 +32,26 @@ const StorageTypes = () => {
     return( 
 	<div>
 	    <h1>Storage Types</h1>
-	    <div className="storageTypes">
-		{storageTypes.map(storageType=>(
-		    <div className="storageType" key={storageType.type_name}>
-	      		<h2>{storageType.type_name}</h2>
-	      		<p>Temperature: {storageType.temperature}°C</p>
-			<button className="delete" onClick={()=>handleDelete(storageType.type_name)}>Delete</button>
-			<button className="edit"><Link to={`/storage-types/edit/${storageType.type_name}`}>Update</Link></button>
-	 	    </div>
-		))}
-	    </div>
+	    <table className="storageTypes">
+		<thead>
+		    <tr>
+			<th scope="col">Storage Type Name</th>
+			<th scope="col">Temperature</th>
+			<th scope="col">Edit</th>
+			<th scope="col">Delete</th>
+		    </tr>
+		</thead>
+		<tbody>
+		    {storageTypes.map(storageType=>(
+			<tr className="storageType" key={storageType.type_name}>
+	      		    <th scope="row">{storageType.type_name}</th>
+	      		    <td>{storageType.temperature}°C</td>
+			    <td><button className="edit"><Link to={`/storage-types/edit/${storageType.type_name}`}>Update</Link></button></td>
+			    <td><button className="delete" onClick={()=>handleDelete(storageType.type_name)}>Delete</button></td>
+	 		</tr>
+		    ))}
+		</tbody>
+	    </table>
 	    <div className="navButtons">
 		<button className="navButton"><Link to="/storage-types/add">Add new storage type</Link></button>
 		<button className="navButton"><Link to="/storages">View storages</Link></button>
