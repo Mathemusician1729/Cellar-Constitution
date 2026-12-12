@@ -54,13 +54,11 @@ const EditItem = () => {
     console.log(item)
     return (
 	<div className='form'>
-	    <div className="item">
 		<h1>Edit Batch Id: {item.batch_id}</h1>
 		<input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/>
 		<input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/>
 		
 		<input type="date" placeholder={new Date(item.date_received).toLocaleDateString('en-CA')} onChange={handleChange} name="date_received"/>
-	    </div>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )
