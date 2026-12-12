@@ -1427,6 +1427,21 @@ app.get("/account/:email", (req,res)=>{
     })
 })
 // update account details
+app.put("/account/:email", (req,res)=>{
+    const q = "CALL update_account(?)"
+    const values = [
+    req.params.email,
+    req.body.email,
+    req.body.name,
+    req.body.phone_number == "" ? null : req.body.phone_number,
+    req.body.address == "" ? null : req.body.address
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Account successfully updated.")
+    })
+})
 
 // display admin calendar
 // add volunteer shift
