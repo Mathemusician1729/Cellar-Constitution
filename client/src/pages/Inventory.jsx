@@ -11,7 +11,7 @@ const Inventory = () => {
 	const fetchAllStoredItems = async() =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/inventory")
-		console.log(res)
+		//console.log(res)
 		setStoredItems(res.data);
 	    }catch(err){
 		console.log(err)
@@ -38,24 +38,33 @@ const Inventory = () => {
 			<th scope="col">Batch ID</th>
 			<th scope="col">Item Type</th>	
 			<th scope="col">Quantity</th>
+			<th scopt="col">Unit Quantity</th>
 			<th scope="col">Date Received</th>
+			<th scope="col">Dietary Flags</th>
+			<th scope="col">Nutrition Facts</th>
+			<th scope="col">Perishable</th>
+			<th scope="col">Expiration Date</th>
 			<th scope="col">Edit</th>
 			<th scope="col">Delete</th>
 		    </tr>
 		</thead>
 		<tbody>
  		    {storedItems.map(storedItem=>(
-			<tr className="storedItem" key={storedItem.id}>			
+			<tr className="storedItem" key={storedItem.batch_id}>			
 			    <th scope="row">{storedItem.batch_id}</th>
  	      		    <td>{storedItem.item_type_name}</td>
  	     		    <td>{storedItem.quantity}</td>
-			    <td>{storedItem.date_received == null ? "[null]" : (new Date(storedItem.date_received)).toDateString()}</td>
+			    <td>[to-do: unit quantity]</td>
+			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
+			    <td>[to-do: dietary flags]</td>
+			<td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
+			    <td>[to-do: perishable]</td>
+			    <td>{storedItem.expiration_date == null ? "—" : (new Date(storedItem.expiration_date)).toDateString()}</td>
  			    <td><button className="edit"><Link to={`/inventory/edit/${storedItem.batch_id}`}>Edit</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storedItem.batch_id)}>Delete</button></td>
  	 		</tr>
  		    ))}
  		</tbody>
-
 	    </table>
     	    <div className="navButtons">
  		<button className="navButton"><Link to="/inventory/add">Add new item</Link></button>

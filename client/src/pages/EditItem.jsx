@@ -9,7 +9,8 @@ const EditItem = () => {
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
-	    });
+	expiration_date: null
+    });
     
     const navigate = useNavigate()
     const location = useLocation()
@@ -33,7 +34,8 @@ const EditItem = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.put("http://localhost:8080/inventory/"+batch_id, item)
+	    const res = await axios.put("http://localhost:8080/inventory/"+batch_id, item)
+	    console.log(res)
 	    navigate("/inventory")
 	}
 	catch(err){
@@ -54,11 +56,11 @@ const EditItem = () => {
     console.log(item)
     return (
 	<div className='form'>
-		<h1>Edit Batch Id: {item.batch_id}</h1>
-		<input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/>
-		<input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/>
-		
-		<input type="date" placeholder={new Date(item.date_received).toLocaleDateString('en-CA')} onChange={handleChange} name="date_received"/>
+	    <h1>Edit batch ID: {item.batch_id}</h1>
+	    <p>Item type name: <input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/></p>
+	    <p>Quantity (number of units): <input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/></p>	    
+	    <p>Date received: <input type="date" placeholder={new Date(item.date_received).toLocaleDateString('en-CA')} onChange={handleChange} name="date_received"/></p>
+	    <p>Expiration date: <input type="date" placeholder={new Date(item.expiration_date).toLocaleDateString('en-CA')} onChange={handleChange} name="expiration_date"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

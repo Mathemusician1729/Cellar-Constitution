@@ -726,11 +726,12 @@ app.get("/inventory/:batch_id", (req, res)=>{
 
 // add stored item
 app.post("/inventory", (req, res)=>{
-    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received) VALUES (?)"
+    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date) VALUES (?)"
     const values = [
 	req.body.item_type_name,
 	req.body.quantity,
 	req.body.date_received,
+	req.body.expiration_date
     ]
 
     db.query(q,[values], (err,data)=>{
@@ -753,12 +754,13 @@ app.delete("/inventory/:batch_id", (req, res)=>{
 // edit stored item
 app.put("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
-    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ? WHERE batch_id = ?";
+    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ?, expiration_date = ? WHERE batch_id = ?";
 
     const values=[
 	req.body.item_type_name,
 	req.body.quantity,
-	req.body.date_received
+	req.body.date_received,
+	req.body.expiration_date
     ]
 
     db.query(q,[...values,batch_id], (err,data)=>{

@@ -231,6 +231,7 @@ CREATE TABLE stored_item (
     item_type_name VARCHAR(50) NOT NULL,
     quantity FLOAT(32) NOT NULL,
     date_received DATE,
+    expiration_date DATE,
     PRIMARY KEY (batch_id),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
     );

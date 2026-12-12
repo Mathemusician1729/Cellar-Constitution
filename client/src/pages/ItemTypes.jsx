@@ -44,7 +44,6 @@ const ItemTypes = () => {
 	    }
 	    
 })
-	console.log(df)
 	return df
     }
     
@@ -57,7 +56,7 @@ const ItemTypes = () => {
 	}
     }
 
-    console.log(dietaryFlags)
+    //console.log(dietaryFlags)
     
     return( 
 	<div>
