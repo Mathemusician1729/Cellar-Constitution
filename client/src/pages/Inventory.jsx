@@ -32,7 +32,7 @@ const Inventory = () => {
     return(
 	<div>
  	    <h1>Inventory</h1>
-	    <table cellspacing="0" cellpadding="0" border="0">
+ 	    <table className="storedItems">
 		<thead>
 		    <tr>
 			<th scope="col">Batch ID</th>
@@ -43,7 +43,7 @@ const Inventory = () => {
 			<th scope="col">Delete</th>
 		    </tr>
 		</thead>
- 		<tbody className="storedItems">
+		<tbody>
  		    {storedItems.map(storedItem=>(
 			<tr className="storedItem" key={storedItem.id}>			
 			    <th scope="row">{storedItem.batch_id}</th>

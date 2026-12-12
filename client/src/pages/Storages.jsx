@@ -32,18 +32,30 @@ const Storages = () => {
     return( 
 	<div>
 	    <h1>Storages</h1>
-	    <div className="storages">
-		{storages.map(storage=>(
-		    <div className="storage" key={storage.storage_name}>
-	      		<h2>{storage.storage_name}</h2>
-	      		<p>Storage Type: {storage.type_name}</p>
-			<p>Capacity: {storage.capacity}L</p>
-	     		<p>Location: {storage.location}</p>
-			<button className="delete" onClick={()=>handleDelete(storage.storage_name)}>Delete</button>
-			<button className="edit"><Link to={`/storages/edit/${storage.storage_name}`}>Update</Link></button>
-	 	    </div>
-		))}
-	    </div>
+	    <table className="storages">
+		<thead>
+		    <th scope="col">Storage Name</th>
+		    <th scope="col">Storage Type</th>
+		    <th scope="col">Temperature</th>
+		    <th scope="col">Capacity (L)</th>
+		    <th scope="col">Location</th>
+		    <th scope="col">Edit</th>
+		    <th scope="col">Delete</th>
+		</thead>
+		<tbody>
+		    {storages.map(storage=>(
+			<tr className="storage" key={storage.storage_name}>
+	      		    <th scope="row">{storage.storage_name}</th>
+	      		    <td>Storage Type: {storage.type_name}</td>
+			    <td>todo: get temp from superclass</td>
+			    <td>Capacity: {storage.capacity}L</td>
+	     		    <td>Location: {storage.location}</td>
+			    <td><button className="edit"><Link to={`/storages/edit/${storage.storage_name}`}>Update</Link></button></td>
+			    <td><button className="delete" onClick={()=>handleDelete(storage.storage_name)}>Delete</button></td>	    
+	 		</tr>
+		    ))}
+		</tbody>
+	    </table>
 	    <div className="navButtons">
 		
 		<button className="navButton"><Link to="/storages/add">Add new storage</Link></button>

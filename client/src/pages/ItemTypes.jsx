@@ -32,18 +32,33 @@ const ItemTypes = () => {
     return( 
 	<div>
 	    <h1>Item Types</h1>
-	    <div className="itemTypes">
+	    <table className="itemTypes">
+		<thead>
+		    <th scope="col">Item Type Name</th>
+		    <th scope="col">Unit Quantity</th>
+		    <th scope="col">Perishable</th>
+		    <th scope="col">Proper Storage</th>
+		    <th scope="col">Dietary flags</th>
+		    <th scope="col">Recipes</th>
+		    <th scope="col">Edit</th>
+		    <th scope="col">Delete</th>
+		    </thead>
+		<tbody>
 		{itemTypes.map(itemType=>(
-		    <div className="itemType" key={itemType.type_name}>
-	      		<h2>{itemType.type_name}</h2>
-	      		<p>Quantity: {itemType.unit_quantity} {itemType.measurement_unit}</p>
-			<p>Perishable: {(itemType.perishable == true) ? "yes" : "no"}</p>
-	     		<span>Proper Storage: {itemType.storage_type_name == null ? "[any]" : itemType.storage_type_name}</span>
-			<button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button>
-			<button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button>
-	 	    </div>
+		    <tr className="itemType" key={itemType.type_name}>
+			
+	      		<th scope="row">{itemType.type_name}</th>
+	      		<td>Quantity: {itemType.unit_quantity} {itemType.measurement_unit}</td>
+			<td>Perishable: {(itemType.perishable == true) ? "yes" : "no"}</td>
+	     		<td>Proper Storage: {itemType.storage_type_name == null ? "[any]" : itemType.storage_type_name}</td>
+			<td>[list dietary flags inline]</td>
+			<td>[used-in link here]</td>
+			<td><button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
+			<td><button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button></td>	
+	 	    </tr>
 		))}
-	    </div>
+		    </tbody>
+	    </table>
 
 	    <div className="navButtons">
 		<button className="navButton"><Link to="/item-types/add">Add new item type</Link></button>
