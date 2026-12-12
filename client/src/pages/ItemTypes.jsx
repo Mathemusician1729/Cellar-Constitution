@@ -33,21 +33,23 @@ const ItemTypes = () => {
 	<div>
 	    <h1>Item Types</h1>
 	    <div className="itemTypes">
-		{itemTypes.map(item_type=>(
-		    <div className="item_type" key={item_type.type_name}>
-	      		<h2>{item_type.type_name}</h2>
-	      		<p>Quantity: {item_type.unit_quantity} {item_type.measurement_unit}</p>
-			<p>Perishable: {(item_type.perishable == true) ? "yes" : "no"}</p>
-	     		<span>Proper Storage: {item_type.storage_type_name == null ? "[any]" : item_type.storage_type_name}</span>
-			<button className="delete" onClick={()=>handleDelete(item_type.type_name)}>Delete</button>
-			<button className="edit"><Link to={`/item-types/edit/${item_type.type_name}`}>Update</Link></button>
+		{itemTypes.map(itemType=>(
+		    <div className="itemType" key={itemType.type_name}>
+	      		<h2>{itemType.type_name}</h2>
+	      		<p>Quantity: {itemType.unit_quantity} {itemType.measurement_unit}</p>
+			<p>Perishable: {(itemType.perishable == true) ? "yes" : "no"}</p>
+	     		<span>Proper Storage: {itemType.storage_type_name == null ? "[any]" : itemType.storage_type_name}</span>
+			<button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button>
+			<button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button>
 	 	    </div>
 		))}
 	    </div>
-	    <button><Link to="/item-types/add">Add new item type</Link></button>
-	    <button><Link to="/storage-types">View storage types</Link></button>
-	    <button><Link to="/inventory">Back to inventory</Link></button>
 
+	    <div className="navButtons">
+		<button className="navButton"><Link to="/item-types/add">Add new item type</Link></button>
+		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+	    </div>
 	    
 	</div> )	    
 };

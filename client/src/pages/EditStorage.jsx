@@ -51,13 +51,11 @@ const EditStorage = () => {
     console.log(storage)
     return (
 	<div className='form'>
-	    <div className="storage">
 		<h1>Edit Storage: {storage.storage_name}</h1>
 		<input type="text" placeholder={storage.type_name} onChange={handleChange} name="type_name"/>
 		<input type="number" placeholder={storage.capacity} onChange={handleChange} name="capacity"/>
 		
 		<input type="text" placeholder={storage.location} onChange={handleChange} name="location"/>
-	    </div>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

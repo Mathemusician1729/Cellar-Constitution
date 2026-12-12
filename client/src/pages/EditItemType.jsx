@@ -53,14 +53,12 @@ const EditItemType = () => {
     console.log(itemType)
     return (
 	<div className='form'>
-	    <div className="itemType">
 		<h1>Edit Item Type: {itemType.type_name}</h1>
 		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
 		<input type="number" placeholder={itemType.measurement_unit} onChange={handleChange} name="measurement_unit"/>
 		<input type="checkbox" checked={itemType.perishable==1 || itemType.perishable=="true"} onChange={handleChange} name="perishable" />
 		
 		<input type="text" placeholder={itemType.storage_type_name} onChange={handleChange} name="storage_type_name"/>
-	    </div>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

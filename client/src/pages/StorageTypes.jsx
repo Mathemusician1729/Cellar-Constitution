@@ -30,22 +30,24 @@ const StorageTypes = () => {
     }
     
     return( 
-    <div>
-	 <h1>Storage Types</h1>
-	 <div className="storageTypes">
-	     {storageTypes.map(storage_type=>(
-		 <div className="storage_type" key={storage_type.type_name}>
-	      	    <h2>{storage_type.type_name}</h2>
-	      	     <p>Temperature: {storage_type.temperature}°C</p>
-		     <button className="delete" onClick={()=>handleDelete(storage_type.type_name)}>Delete</button>
-		     <button className="edit"><Link to={`/storage-types/edit/${storage_type.type_name}`}>Update</Link></button>
-	 	</div>
-	     ))}
-	 </div>
-	<button><Link to="/storage-types/add">Add new storage type</Link></button>
-	<button><Link to="/storages">View storages</Link></button>
-	<button><Link to="/inventory">Back to inventory</Link></button>
-    </div> )	    
-	     };
+	<div>
+	    <h1>Storage Types</h1>
+	    <div className="storageTypes">
+		{storageTypes.map(storageType=>(
+		    <div className="storageType" key={storageType.type_name}>
+	      		<h2>{storageType.type_name}</h2>
+	      		<p>Temperature: {storageType.temperature}°C</p>
+			<button className="delete" onClick={()=>handleDelete(storageType.type_name)}>Delete</button>
+			<button className="edit"><Link to={`/storage-types/edit/${storageType.type_name}`}>Update</Link></button>
+	 	    </div>
+		))}
+	    </div>
+	    <div className="navButtons">
+		<button className="navButton"><Link to="/storage-types/add">Add new storage type</Link></button>
+		<button className="navButton"><Link to="/storages">View storages</Link></button>
+		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+	    </div>
+	</div> )	    
+};
 
 export default StorageTypes

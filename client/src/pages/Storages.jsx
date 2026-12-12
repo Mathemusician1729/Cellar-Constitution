@@ -44,10 +44,12 @@ const Storages = () => {
 	 	    </div>
 		))}
 	    </div>
-	    <button><Link to="/storages/add">Add new storage</Link></button>
-	    <button><Link to="/storage-types">View storage types</Link></button>
-	    <button><Link to="/inventory">Back to inventory</Link></button>
-
+	    <div className="navButtons">
+		
+		<button className="navButton"><Link to="/storages/add">Add new storage</Link></button>
+		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+	    </div>
 	    
 	</div> )	    
 };
