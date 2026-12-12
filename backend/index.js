@@ -1265,6 +1265,7 @@ app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 })
 
 // edit ingredient quantity
+
 app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
     const item_type_name = req.params.item_type_name;
     const ingredient_name = req.params.ingredient_name;
@@ -1442,6 +1443,7 @@ app.put("/account/:email", (req,res)=>{
     return res.json("Account successfully updated.")
     })
 })
+
 
 // display admin calendar
 // add volunteer shift

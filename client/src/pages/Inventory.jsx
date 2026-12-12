@@ -28,6 +28,35 @@ const Inventory = () => {
 	    console.log(err)
 	}
     }
+
+    // Dietary flags for every item type
+    const [dietaryFlags, setDietaryFlags] = useState([])
+
+    useEffect(()=>{
+	const fetchAllDietaryFlags = async() => {
+	    try{
+		const res = await axios.get("http://localhost:8080/dietary-flags")
+		//console.log(res)
+		setDietaryFlags(res.data)
+		
+	    }catch(err){
+		console.log(err)
+	    }
+	};
+	fetchAllDietaryFlags();
+    }, [])
+
+    // easy access to specific item type's dietary flag
+    const getDietaryFlags = (type_name) =>{
+	let df=[]
+	dietaryFlags.forEach (function(value, key) {
+	    if(value.item_type_name === type_name){
+		df.push(value.dietary_flag)
+	    }
+	    
+	})
+	return df
+    }
     
     return(
 	<div>
@@ -58,8 +87,8 @@ const Inventory = () => {
 			    <td>[to-do: unit quantity]</td>
 			    <td>[to-do: storage]</td>
 			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
-			    <td>[to-do: dietary flags]</td>
-			<td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
+			    <td>{getDietaryFlags(storedItem.item_type_name).toString()}</td>
+			    <td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
 			    <td>[to-do: perishable]</td>
 			    <td>{storedItem.expiration_date == null ? "—" : (new Date(storedItem.expiration_date)).toDateString()}</td>
  			    <td><button className="edit"><Link to={`/inventory/edit/${storedItem.batch_id}`}>Edit</Link></button></td>

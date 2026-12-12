@@ -201,6 +201,8 @@ CREATE TABLE item_type (
 CREATE TABLE nutr_val (
     item_type_name VARCHAR(50) NOT NULL,
     nutrition_value VARCHAR(50) NOT NULL,
+    quantity INT NOT NULL,
+    measurement_unit VARCHAR(50) NOT NULL,
     PRIMARY KEY (item_type_name, nutrition_value),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
 );

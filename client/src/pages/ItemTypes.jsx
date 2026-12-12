@@ -20,6 +20,7 @@ const ItemTypes = () => {
 	fetchAllItemTypes();
     }, []);
 
+    // Dietary flags for all item types
     const [dietaryFlags, setDietaryFlags] = useState([])
 
     useEffect(()=>{
@@ -36,6 +37,7 @@ const ItemTypes = () => {
 	fetchAllDietaryFlags();
     }, [])
 
+    // easy access to specific item type's dietary flag
     const getDietaryFlags = (type_name) =>{
 	let df=[]
 	dietaryFlags.forEach (function(value, key) {
@@ -43,7 +45,7 @@ const ItemTypes = () => {
 		df.push(value.dietary_flag)
 	    }
 	    
-})
+	})
 	return df
     }
     
