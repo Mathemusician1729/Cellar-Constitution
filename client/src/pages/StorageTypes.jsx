@@ -34,10 +34,12 @@ const StorageTypes = () => {
 	    <h1>Storage Types</h1>
 	    <table className="storageTypes">
 		<thead>
-		    <th scope="col">Storage Type Name</th>
-		    <th scope="col">Temperature</th>
-		    <th scope="col">Edit</th>
-		    <th scope="col">Delete</th>
+		    <tr>
+			<th scope="col">Storage Type Name</th>
+			<th scope="col">Temperature</th>
+			<th scope="col">Edit</th>
+			<th scope="col">Delete</th>
+		    </tr>
 		</thead>
 		<tbody>
 		    {storageTypes.map(storageType=>(

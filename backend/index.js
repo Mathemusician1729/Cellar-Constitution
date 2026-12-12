@@ -35,14 +35,14 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
             JOIN stored_item si ON si.batch_id = sf.batch_id
             WHERE si.quantity > 0
                 AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
-        )
+					  )
 
         // total money donated this month
         const [[money]] = await p.query(`
             SELECT COALESCE(SUM(amount), 0) AS monthTotal
             FROM monetary_donation
             WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
-        )
+				       )
 
         // item donations this month
         const [[items]] = await p.query(`
@@ -58,7 +58,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         FROM scheduled_for
         WHERE YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
             AND date <= CURDATE()`
-        )
+				       )
 
         // today's shifts with how many volunteers are signed up and the supervisor name
         const [todaysShifts] = await p.query(`
@@ -96,7 +96,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         WHERE si.quantity > 0 AND sf.expiration_date >= CURDATE()
         GROUP BY si.batch_id, si.item_type_name, si.quantity, sf.expiration_date
         ORDER BY sf.expiration_date`
-        )
+					    )
 
         // return requested dashboard items as a json
         return res.json({
@@ -120,30 +120,30 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 });
 
 app.get("/dashboard/volunteer/:id", async (req, res) => {
-  const p = db.promise()
-  try {
-    const identifier = req.params.id
-    let id
+    const p = db.promise()
+    try {
+	const identifier = req.params.id
+	let id
 
-    if (/^\d+$/.test(identifier)) {
-      id = Number(identifier)
-    } else {
-      const [[volunteerId]] = await p.query(`
+	if (/^\d+$/.test(identifier)) {
+	    id = Number(identifier)
+	} else {
+	    const [[volunteerId]] = await p.query(`
         SELECT ic.internal_id
         FROM internal_contact ic
         JOIN volunteer v ON v.internal_id = ic.internal_id
         WHERE ic.email = ?`, [identifier])
 
-      if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
-      id = volunteerId.internal_id
-    }
+	    if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
+	    id = volunteerId.internal_id
+	}
 
-    if (!Number.isInteger(id) || id < 1) {
-      return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
+	if (!Number.isInteger(id) || id < 1) {
+	    return res.status(400).json({ error: "Invalid volunteer ID" })
+	}
 
-    // the volunteer and their supervisor's contact details
-    const [[me]] = await p.query(`
+	// the volunteer and their supervisor's contact details
+	const [[me]] = await p.query(`
       SELECT
         c.name,
         v.hours_worked,
@@ -157,10 +157,10 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       JOIN contact sc           ON sc.email = sic.email
       WHERE v.internal_id = ?`, [id])
 
-    if (!me) return res.status(404).json({ error: "Volunteer not found" })
+	if (!me) return res.status(404).json({ error: "Volunteer not found" })
 
-    // a shift counts as "completed" once its end time has passed
-    const [[stats]] = await p.query(`
+	// a shift counts as "completed" once its end time has passed
+	const [[stats]] = await p.query(`
       SELECT
         COALESCE(SUM(CASE
           WHEN TIMESTAMP(date, end_timestamp) <= NOW()
@@ -171,8 +171,8 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       FROM scheduled_for
       WHERE v_id = ?`, [id])
 
-    // shifts that haven't ended yet, with each shift's manager
-    const [upcomingShifts] = await p.query(`
+	// shifts that haven't ended yet, with each shift's manager
+	const [upcomingShifts] = await p.query(`
       SELECT
         sf.task_name AS role,
         DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
@@ -194,24 +194,24 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       ORDER BY sf.date, sf.start_timestamp
       LIMIT 10`, [id])
 
-    return res.json({
-      name: me.name,
-      totalHours: me.hours_worked,
-      hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
-      shiftsToday: Number(stats.shifts_today) || 0,
-      shiftsCompleted: Number(stats.shifts_completed) || 0,
-      nextShift: upcomingShifts[0] || null,
-      upcomingShifts,
-      supervisor: {
-        name: me.supervisor_name,
-        email: me.supervisor_email,
-        phone: me.supervisor_phone,
-      },
-    })
-  } catch (err) {
-    console.error("Error loading volunteer dashboard:", err)
-    return res.status(500).json({ error: "Failed to load dashboard", sqlMessage: err?.sqlMessage })
-  }
+	return res.json({
+	    name: me.name,
+	    totalHours: me.hours_worked,
+	    hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
+	    shiftsToday: Number(stats.shifts_today) || 0,
+	    shiftsCompleted: Number(stats.shifts_completed) || 0,
+	    nextShift: upcomingShifts[0] || null,
+	    upcomingShifts,
+	    supervisor: {
+		name: me.supervisor_name,
+		email: me.supervisor_email,
+		phone: me.supervisor_phone,
+	    },
+	})
+    } catch (err) {
+	console.error("Error loading volunteer dashboard:", err)
+	return res.status(500).json({ error: "Failed to load dashboard", sqlMessage: err?.sqlMessage })
+    }
 });
 
 // contacts 
@@ -255,73 +255,73 @@ app.get("/external-contacts", (req,res)=>{
 
 // insert contact
 app.post("/external-contacts", async (req, res) => {
-  const {type, email, phone_number, name, address, email_opt_out, household_size} = req.body;
-  if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
-    return res.status(400).json({error: "Choose a valid contact type"})
-  }
-  if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
-    return res.status(400).json({error: "Household size must be a positive whole number"})
-  }
-  const p = db.promise(); // create a promise-based connection to use await 
-  try {
-    await p.beginTransaction();
+    const {type, email, phone_number, name, address, email_opt_out, household_size} = req.body;
+    if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
+	return res.status(400).json({error: "Choose a valid contact type"})
+    }
+    if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
+	return res.status(400).json({error: "Household size must be a positive whole number"})
+    }
+    const p = db.promise(); // create a promise-based connection to use await 
+    try {
+	await p.beginTransaction();
 
-    // insert into contact first
-    await p.query(
-        "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
-        [email, phone_number, name, address, email_opt_out]
-    );
+	// insert into contact first
+	await p.query(
+            "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
+            [email, phone_number, name, address, email_opt_out]
+	);
 
-    // insert into external contact next
-    const [insertResult] = await p.query(
-        "INSERT INTO external_contact (email, phone_number, name, address) VALUES (?, ?, ?, ?)",
-        [email, phone_number, name, address]
-    );
-    const externalId = insertResult.insertId;
+	// insert into external contact next
+	const [insertResult] = await p.query(
+            "INSERT INTO external_contact (email, phone_number, name, address) VALUES (?, ?, ?, ?)",
+            [email, phone_number, name, address]
+	);
+	const externalId = insertResult.insertId;
 
-    // insert into contactTypes
-    // donor
-    if (type === 'Donor') { 
-        await p.query(
-            "INSERT INTO donor (donor_id) VALUES (?)",
-            [externalId]
-        );
-    } else if (type === 'Supplier') { // supplier
-        await p.query(
-            "INSERT INTO supplier (supplier_id) VALUES (?)", 
-            [externalId]
-        );
-    } else if (type === 'Household') { // household
-        await p.query( // add as organization first since a household is also an org
-            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
-            [externalId, name]
-        );
-        await p.query( // then add as a household
-            "INSERT INTO household (household_id, household_size) VALUES (?, ?)",
-            [externalId, household_size]
-        );
-    } else if (type === 'Organization') { // organization
-        await p.query(
-            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
-            [externalId, name]
-        );
-    } 
-    await p.commit();
-    return res.status(201).json({
-      message: "Contact added successfully",
-      externalId,
-      type,
-    });
+	// insert into contactTypes
+	// donor
+	if (type === 'Donor') { 
+            await p.query(
+		"INSERT INTO donor (donor_id) VALUES (?)",
+		[externalId]
+            );
+	} else if (type === 'Supplier') { // supplier
+            await p.query(
+		"INSERT INTO supplier (supplier_id) VALUES (?)", 
+		[externalId]
+            );
+	} else if (type === 'Household') { // household
+            await p.query( // add as organization first since a household is also an org
+		"INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+		[externalId, name]
+            );
+            await p.query( // then add as a household
+		"INSERT INTO household (household_id, household_size) VALUES (?, ?)",
+		[externalId, household_size]
+            );
+	} else if (type === 'Organization') { // organization
+            await p.query(
+		"INSERT INTO external_org (org_id, org_name) VALUES (?, ?)", 
+		[externalId, name]
+            );
+	} 
+	await p.commit();
+	return res.status(201).json({
+	    message: "Contact added successfully",
+	    externalId,
+	    type,
+	});
 
-  } catch (err) {
-    await p.rollback(); // roll back all inserts if any query fails
-    console.error("Error adding contact:", err);
-    return res.status(500).json({
-      error: "Failed to add contact",
-      code: err?.code,
-      sqlMessage: err?.sqlMessage,
-    });
-  }
+    } catch (err) {
+	await p.rollback(); // roll back all inserts if any query fails
+	console.error("Error adding contact:", err);
+	return res.status(500).json({
+	    error: "Failed to add contact",
+	    code: err?.code,
+	    sqlMessage: err?.sqlMessage,
+	});
+    }
 });
 
 // update contact
@@ -769,7 +769,11 @@ app.put("/inventory/:batch_id", (req, res)=>{
 
 // display storages
 app.get("/storages", (req,res)=>{
-    const q = "SELECT * FROM storage"
+    const q = `
+SELECT S.storage_name, S.type_name, ST.temperature, S.capacity, S.location
+FROM storage AS S, storage_type AS ST
+WHERE ST.type_name=S.type_name;
+`
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
@@ -841,11 +845,12 @@ app.get("/item-types", (req,res)=>{
     })
 })
 
+
 // fetch item type
 app.get("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
     console.log(type_name)
-    const q =  "SELECT * FROM item_type WHERE item_type.type_name = ?"
+    const q =  "SELECT * FROM item_type WHERE item_type.type_name =?"
 
     db.query(q,[type_name], (err,data)=>{
 	if(err) return res.json(err)
@@ -854,14 +859,57 @@ app.get("/item-types/:type_name", (req, res)=>{
     })
 })
 
+// display dietary flags
+app.get("/dietary-flags", (req,res)=>{
+    const q = "SELECT * FROM dietary_flags"
+    db.query(q,(err,data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+// fetch dietary flags
+app.get("/dietary-flags/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT dietary_flags.dietary_flag FROM dietary_flags WHERE dietary_flags.item_type_name = ?"
+
+    db.query(q, [item_type_name], (err, data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+// add dietary flags
+app.put("/dietary-flags", (req, res)=>{
+    const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";
+
+    const values = [
+	req.body.item_type_name,
+	req.body.dietary_flag
+    ]
+    
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Dietary flags updated successfully.")
+    })
+})
+// delete all dietary flags for an item type
+app.delete("/dietary-flags/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q =  "DELETE FROM dietary_flags WHERE item_type_name = ?"
+
+    db.query(q,[item_type_name], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Dietary flags deleted successfully.")
+    })
+})
 
 // add item type
 app.post("/item-types", (req, res)=>{
-    const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, perishable, storage_type_name) VALUES (?)"
+    const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, `measurement_unit`, perishable, storage_type_name) VALUES (?)"
     //nutrition values?
     const values = [
 	req.body.type_name,
 	req.body.unit_quantity == null ? 1 : req.body.unit_quantity,
+	req.body.measurement_unit,
 	req.body.perishable == "true" ? true : false,
 	(req.body.storage_type_name == "") ? null : req.body.storage_type_name
     ]
@@ -912,12 +960,10 @@ app.get("/storage-types", (req,res)=>{
 // fetch storage type
 app.get("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
-    console.log(type_name)
     const q =  "SELECT * FROM storage_type WHERE storage_type.type_name = ?"
 
     db.query(q,[type_name], (err,data)=>{
 	if(err) return res.json(err)
-	console.log(data)
 	return res.json(data)
     })
 })

@@ -34,22 +34,24 @@ const Storages = () => {
 	    <h1>Storages</h1>
 	    <table className="storages">
 		<thead>
-		    <th scope="col">Storage Name</th>
-		    <th scope="col">Storage Type</th>
-		    <th scope="col">Temperature</th>
-		    <th scope="col">Capacity (L)</th>
-		    <th scope="col">Location</th>
-		    <th scope="col">Edit</th>
-		    <th scope="col">Delete</th>
+		    <tr>
+			<th scope="col">Storage Name</th>
+			<th scope="col">Storage Type</th>
+			<th scope="col">Temperature</th>
+			<th scope="col">Capacity (L)</th>
+			<th scope="col">Location</th>
+			<th scope="col">Edit</th>
+			<th scope="col">Delete</th>
+		    </tr>
 		</thead>
 		<tbody>
 		    {storages.map(storage=>(
 			<tr className="storage" key={storage.storage_name}>
 	      		    <th scope="row">{storage.storage_name}</th>
-	      		    <td>Storage Type: {storage.type_name}</td>
-			    <td>todo: get temp from superclass</td>
-			    <td>Capacity: {storage.capacity}L</td>
-	     		    <td>Location: {storage.location}</td>
+	      		    <td>{storage.type_name}</td>
+			    <td>{storage.temperature}°C</td>
+			    <td>{storage.capacity}</td>
+	     		    <td>{storage.location}</td>
 			    <td><button className="edit"><Link to={`/storages/edit/${storage.storage_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storage.storage_name)}>Delete</button></td>	    
 	 		</tr>
