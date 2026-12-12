@@ -11,7 +11,7 @@ const ItemTypes = () => {
 	const fetchAllItemTypes = async() =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types")
-		console.log(res)
+		//console.log(res)
 		setItemTypes(res.data);
 	    }catch(err){
 		console.log(err)
@@ -20,6 +20,34 @@ const ItemTypes = () => {
 	fetchAllItemTypes();
     }, []);
 
+    const [dietaryFlags, setDietaryFlags] = useState([])
+
+    useEffect(()=>{
+	const fetchAllDietaryFlags = async() => {
+	    try{
+		const res = await axios.get("http://localhost:8080/dietary-flags")
+		//console.log(res)
+		setDietaryFlags(res.data)
+		
+	    }catch(err){
+		console.log(err)
+	    }
+	};
+	fetchAllDietaryFlags();
+    }, [])
+
+    const getDietaryFlags = (type_name) =>{
+	let df=[]
+	dietaryFlags.forEach (function(value, key) {
+	    if(value.item_type_name == type_name){
+		df.push(value.dietary_flag)
+	    }
+	    
+})
+	console.log(df)
+	return df
+    }
+    
     const handleDelete = async (type_name) =>{
 	try{
 	    await axios.delete("http://localhost:8080/item-types/"+type_name)
@@ -28,6 +56,8 @@ const ItemTypes = () => {
 	    console.log(err)
 	}
     }
+
+    console.log(dietaryFlags)
     
     return( 
 	<div>
@@ -52,7 +82,7 @@ const ItemTypes = () => {
 	      		    <td>{itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}</td>
 			    <td>{(itemType.perishable == true) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
-			    <td>[list dietary flags inline]</td>
+			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
 			    <td>[used-in link here]</td>
 			    <td><button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button></td>	
