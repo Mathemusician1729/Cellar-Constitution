@@ -337,8 +337,13 @@ app.post("/Recipes", (req,res)=>{
 // delete recipe
 app.delete("/Recipes/:item_type_name", (req,res)=>{
     const item_type_name = req.params.item_type_name;
+    const q0 = "SELECT * FROM used_in WHERE recipe_name = ?"
     const q1 = "DELETE FROM ingredient_for WHERE recipe_name = ?"
     const q2 = "DELETE FROM recipe WHERE item_type_name = ?"
+
+    db.query(q0,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    if(data.length > 0) return res.json("Cannot delete recipe because it's been used in a deduction.")
 
     db.query(q1,[item_type_name], (err,data)=>{
     if(err) return res.json(err)
@@ -346,6 +351,7 @@ app.delete("/Recipes/:item_type_name", (req,res)=>{
     db.query(q2,[item_type_name], (err,data)=>{
     if(err) return res.json(err)
     return res.json("Recipe successfully deleted.")
+    })
     })
     })
 })
