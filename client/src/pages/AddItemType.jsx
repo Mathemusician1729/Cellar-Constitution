@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
+let df = [] // dietary flags
+
 const AddItemType = () => {
     const [itemType,setItemType] = useState({
 	item_type_name:"",
@@ -20,6 +22,10 @@ const AddItemType = () => {
 	e.preventDefault()
 	try{
 	    await axios.post("http://localhost:8080/item-types", itemType)
+	    for(let i=0; i<df.length; i++){
+		const data = {item_type_name: itemType.type_name, dietary_flag: df[i]}
+		await axios.put("http://localhost:8080/dietary-flags", data)
+	    }
 	    navigate("/item-types")
 	}
 	catch(err){
@@ -30,6 +36,10 @@ const AddItemType = () => {
     const handleChange = (e) => {
 	e.target.value = (e.target.type == "checkbox" ? e.target.checked : e.target.value)
 
+	if(e.target.name == "dietary_flags"){
+	    df = e.target.value.split(",")
+	}
+	
 	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
