@@ -14,6 +14,7 @@ const MyAccount = () => {
     address: ""
   })
   const [error, setError] = useState("")
+  const [message, setMessage] = useState("") // "saved" message
 
   useEffect(()=> {
     const fetchAccount = async() => {
@@ -38,9 +39,37 @@ const MyAccount = () => {
     fetchAccount()
   }, [email]);
 
+  useEffect(()=> {
+    setError("");
+    setMessage("")
+  }, [account]);
+
   const onChange = (e) => {
     setAccount((prev)=> ({...prev, [e.target.name]: e.target.value}));
   };
+
+  const saveChanges = async e => {
+    e.preventDefault()
+    setError("")
+    setMessage("")
+    if (account.name.trim() === "") { return setError("Name must not be empty.")}
+    if (account.email.trim() === "") { return setError("Email must not be empty.")}
+
+    try{
+      const res = await axios.put(`http://localhost:8080/account/${encodeURIComponent(email)}`, account)
+      if (res.data.sqlMessage) { return setError(res.data.sqlMessage) }
+      if (account.email !== email) {
+        const storage = localStorage.getItem("userId") ? localStorage : sessionStorage
+        storage.setItem("userId", account.email)
+        window.location.reload()
+        return
+      }
+      setMessage("Changes saved.")
+    } catch(err) {
+      console.log(err)
+      setError("Cannot reach the server.")
+    }
+  }
 
     return( 
       <div>
@@ -48,6 +77,7 @@ const MyAccount = () => {
         <p><b>{LABELS[role]}</b></p>
         <h1>My Account</h1>
         <p>Update your details.</p>
+        <button className="formButton" onClick={saveChanges}>Save changes</button>
 
         <div className="form">
           <h3>Personal Information</h3>
@@ -66,6 +96,7 @@ const MyAccount = () => {
         </div>
 
         {error && <p style={{color: "red"}}>{error}</p>}
+        {message && <p style={{color: "green"}}>{message}</p>}
       </div>
     )
 };
