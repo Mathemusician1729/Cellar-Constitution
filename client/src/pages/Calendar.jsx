@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import axios from 'axios'
 import FullCalendar from '@fullcalendar/react'
 import themePlugin from '@fullcalendar/react/themes/classic'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
@@ -9,8 +10,10 @@ import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
 
+const API = 'http://localhost:8080'
+
 // variable to store features for an empty shift
-const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: '', manager: '', minVolunteers: 0, maxVolunteers: 0}
+const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: '', manager: ''}
 const locations = ['Main Warehouse', 'Front Desk', 'Community Kitchen', 'Delivery Van'] // placeholder locations
 
 const Calendar = () => {
@@ -21,6 +24,40 @@ const Calendar = () => {
     const [addShift, setAddShift] = useState(emptyShift)
     const [showShift, setShowShift] = useState(false)
     const [selectShift, setSelectShift] = useState(null)
+    const [staff, setStaff] = useState([])
+    const [volunteers, setVolunteers] = useState([])
+
+    useEffect(() => {
+        const loadCalendar = async () => {
+            try {
+                const [shiftResponse, staffResponse, volunteerResponse] = await Promise.all([
+                    axios.get(`${API}/shifts`),
+                    axios.get(`${API}/staff`),
+                    axios.get(`${API}/volunteer`),
+                ])
+
+                setStaff(staffResponse.data)
+                setVolunteers(volunteerResponse.data)
+                setEvents(shiftResponse.data.map((shift) => ({
+                    id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
+                    title: shift.role,
+                    start: `${shift.date}T${shift.start_time}:00`,
+                    end: `${shift.date}T${shift.end_time}:00`,
+                    extendedProps: {
+                        location: shift.location,
+                        manager: shift.manager || '-',
+                        volunteers: (shift.volunteers || []).map((v) => v.name),
+                        start: shift.start_time,
+                        end: shift.end_time,
+                    },
+                })))
+            } catch (err) {
+                console.error('Could not load calendar shifts:', err)
+            }
+        }
+
+        loadCalendar()
+    }, [])
 
     // handles calendar date searching
     const handleSearch = (e) => {
@@ -35,16 +72,16 @@ const Calendar = () => {
 
     // handles opening the calendar block to view more shift details
     const handleEventClick = (info) => {
+        const date = info.event.start
+        const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
         setSelectShift({
             role: info.event.title,
-            date: info.event.start.toISOString().split('T')[0],
+            date: dateKey,
             start: info.event.extendedProps.start,
             end: info.event.extendedProps.end,
             location: info.event.extendedProps.location,
             manager: info.event.extendedProps.manager,
             volunteers: info.event.extendedProps.volunteers,
-            minVolunteers: info.event.extendedProps.minVolunteers,
-            maxVolunteers: info.event.extendedProps.maxVolunteers
         })
     }
 
@@ -55,16 +92,14 @@ const Calendar = () => {
     }
 
     // handles adding a shift to the calendar
-    const handleAdd = (e) => {
+    const handleAdd = async (e) => {
         e.preventDefault()
-        const min = Number(addShift.minVolunteers)
-        const max = Number(addShift.maxVolunteers)
         const volunteerList = addShift.volunteers.split(',').map((v) => v.trim()).filter(Boolean)
 
         // RESTRICTIONS
         // insert any conditional checks/restrictions here for adding anything 
         // not enough fields
-        if (!addShift.date || !addShift.start_time || !addShift.end_time || !addShift.role || !addShift.manager || addShift.minVolunteers === '' || addShift.maxVolunteers === '') {
+        if (!addShift.date || !addShift.start_time || !addShift.end_time || !addShift.role || !addShift.manager) {
             alert('Fill required fields') 
             return
         }
@@ -75,43 +110,52 @@ const Calendar = () => {
             return
         } 
 
-        // restriction for exceeding max volunteers
-        if (volunteerList.length > max) {
-            alert(`Number of volunteers exceeds maximum of ${max}`)
-            return
-        }
-
-        //restriction for not meeting min voluneers
-        if (volunteerList.length < min) {
-            alert(`Not enough volunteers, ${min} required`)
-            return
-        }
-
         // restriction for having to select a location
         if (!addShift.location) {
             alert('Please select a location')
             return
         }
 
-        setEvents([
-            ...events,
-            {
-                id: Date.now(), // temporary unique id
-                title: `${addShift.role}`, 
-                start: `${addShift.date}T${addShift.start_time}:00`,
-                end: `${addShift.date}T${addShift.end_time}:00`,
+        const volunteerIds = volunteerList
+            .map((name) => volunteers.find((v) => (v.name || '').toLowerCase() === name.toLowerCase()))
+            .filter(Boolean)
+            .map((v) => v.internal_id)
+
+        if (volunteerList.length > 0 && volunteerIds.length !== volunteerList.length) {
+            alert('A volunteer name did not match a registered volunteer')
+            return
+        }
+
+        try {
+            await axios.post(`${API}/shifts`, {
+                role: addShift.role,
+                date: addShift.date,
+                start_time: addShift.start_time,
+                end_time: addShift.end_time,
+                location: addShift.location,
+                manager_id: addShift.manager ? Number(addShift.manager) : null,
+                volunteer_ids: volunteerIds,
+            })
+
+            const response = await axios.get(`${API}/shifts`)
+            setEvents(response.data.map((shift) => ({
+                id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
+                title: shift.role,
+                start: `${shift.date}T${shift.start_time}:00`,
+                end: `${shift.date}T${shift.end_time}:00`,
                 extendedProps: {
-                    location: addShift.location,
-                    manager: addShift.manager,
-                    volunteers: addShift.volunteers.split(',').map((v) => v.trim()).filter(Boolean),
-                    minVolunteers: min,
-                    maxVolunteers: max,
-                    start: addShift.start_time,
-                    end: addShift.end_time
+                    location: shift.location,
+                    manager: shift.manager || '-',
+                    volunteers: (shift.volunteers || []).map((v) => v.name),
+                    start: shift.start_time,
+                    end: shift.end_time,
                 },
-            },
-        ])
-        closeAddShift()
+            })))
+            closeAddShift()
+        } catch (err) {
+            console.error('Could not add shift:', err)
+            alert(err.response?.data?.error || 'Could not add shift')
+        }
     }
 
     // renders the block to include role, time, manager, and volunteers
@@ -174,18 +218,17 @@ const Calendar = () => {
                             </label>
                             <label>
                                 Manager
-                                <input name="manager" value={addShift.manager} onChange={handleChange} />
+                                <select name="manager" value={addShift.manager} onChange={handleChange}>
+                                    <option value="">Select manager</option>
+                                    {staff.map((person) => (
+                                        <option key={person.internal_id} value={String(person.internal_id)}>
+                                            {person.name}
+                                        </option>
+                                    ))}
+                                </select>
                             </label>
                             <label>
-                                Min. Volunteers
-                                <input name="minVolunteers" type='number' value={addShift.minVolunteers} onChange={handleChange} />
-                            </label>
-                            <label>
-                                Max. Volunteers
-                                <input name="maxVolunteers" type='number' value={addShift.maxVolunteers} onChange={handleChange} />
-                            </label>
-                            <label>
-                                Volunteers ({volunteerCount} / {addShift.maxVolunteers})
+                                Volunteers ({volunteerCount})
                                 <input name="volunteers" value={addShift.volunteers} onChange={handleChange} />
                             </label>
 
@@ -226,7 +269,7 @@ const Calendar = () => {
                         <p><strong>Location:</strong> {selectShift.location}</p>
                         <p><strong>Manager:</strong> {selectShift.manager}</p>
                         <p>
-                            <strong>Volunteers</strong> ({selectShift.volunteers.length} / {selectShift.maxVolunteers}, minimum {selectShift.minVolunteers}):{' '}
+                            <strong>Volunteers</strong> ({selectShift.volunteers.length}):{' '}
                             {selectShift.volunteers.length > 0 ? selectShift.volunteers.join(', ') : 'none yet'}
                         </p>
                         <div className="modal-buttons">

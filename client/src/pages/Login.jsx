@@ -46,7 +46,7 @@ const LoginPage = () =>  {
             <form>
             {role === 'Volunteer' && (
                 <p>
-                    Not a Volunteer yet? <Link to='/'>Sign up to volunteer</Link>
+                    Not a Volunteer yet? <Link to='/volunteer-signup'>Sign up to volunteer</Link>
                 </p>
             )}
             </form>
