@@ -39,7 +39,7 @@ const ItemTypes = () => {
     const getDietaryFlags = (type_name) =>{
 	let df=[]
 	dietaryFlags.forEach (function(value, key) {
-	    if(value.item_type_name == type_name){
+	    if(value.item_type_name === type_name){
 		df.push(value.dietary_flag)
 	    }
 	    
@@ -79,7 +79,7 @@ const ItemTypes = () => {
 			<tr className="itemType" key={itemType.type_name}> 
 	      		    <th scope="row">{itemType.type_name}</th>
 	      		    <td>{itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}</td>
-			    <td>{(itemType.perishable == true) ? "yes" : "no"}</td>
+			    <td>{(itemType.perishable === true) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
 			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
 			    <td>[used-in link here]</td>

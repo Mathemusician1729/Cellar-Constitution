@@ -6,6 +6,7 @@ import axios from "axios";
 
 const EditItem = () => {
     const [item,setItem] = useState({
+	batch_id:null,
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
@@ -19,7 +20,7 @@ const EditItem = () => {
     const batch_id = location.pathname.split("/")[3]
 
     useEffect(()=>{
-	const fetchItem = async (itemName) =>{
+	const fetchItem = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/inventory/"+batch_id)
 		//console.log(res)
@@ -29,13 +30,12 @@ const EditItem = () => {
 	    }
 	};
 	fetchItem();
-    }, []);
+    }, [batch_id]);
 
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    const res = await axios.put("http://localhost:8080/inventory/"+batch_id, item)
-	    //console.log(res)
+	    await axios.put("http://localhost:8080/inventory/"+batch_id, item)
 	    navigate("/inventory")
 	}
 	catch(err){
@@ -44,17 +44,16 @@ const EditItem = () => {
 	
     }
     const handleChange = (e) => {
-	if(e.target.type == "date" && e.target.value == "") {
+	if(e.target.type === "date" && e.target.value === "") {
 	    e.target.value = null;
 	}
 
-	console.log(e.target.value)
 	setItem((prev) => ({...prev, [e.target.name]: e.target.value}));
 
     };
 
 
-    console.log(item)
+    //console.log(item)
     return (
 	<div className='form'>
 	    <h1>Edit batch ID: {item.batch_id}</h1>
