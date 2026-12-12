@@ -1,4 +1,4 @@
-import React, { useState, useEffect, use } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 
@@ -12,7 +12,9 @@ const LogDeduction = () => {
     const [recipients, setRecipients] = useState([])
     const [externalId, setExternalId] = useState("")
     const [error, setError] = useState("")
-    const [reason, setReason] = useState("")
+    const [reason, setReason] = useState("Expired") // default reason
+    const [recipes, setRecipes] = useState([])
+    const [recipeName, setRecipeName] = useState("")
     const navigate = useNavigate()
 
     useEffect(()=>{
@@ -25,12 +27,13 @@ const LogDeduction = () => {
         };
         fetchList("Inventory", setBatches); 
         fetchList("External-contacts", (contacts)=>
-            setRecipients(contacts.filter(c => c.type === "Household" || c.type === "Organization")))
+            setRecipients(contacts.filter(c => c.type === "Household" || c.type === "Organization")));
+        fetchList("Recipes", setRecipes);
     }, []);
 
     useEffect(()=>{
         setError("")
-    }, [type, amounts, externalId, reason]);
+    }, [type, amounts, externalId, recipeName, reason]);
 
     // (+/-) buttons in inventory list
     const selectAmount = (batch, change) => {
@@ -50,6 +53,7 @@ const LogDeduction = () => {
         setError("")
         if (chosenBatch.length === 0) { return setError("Select at least one item.")}
         if (type === "distributed" && externalId === "") { return setError("Select who received the items.")}
+        if (type === "used_in" && recipeName === "") { return setError("Select a recipe.")}
 
         for (const batch of chosenBatch) {
             try{
@@ -59,7 +63,7 @@ const LogDeduction = () => {
                     type: type,
                     reason: type === "discarded" ? reason : null,
                     external_id: type === "distributed" ? externalId : null,
-                    recipe_name: null
+                    recipe_name: type === "used_in" ? recipeName : null
                 })
                 if (res.data.sqlMessage) {
                     return setError(batch.item_type_name + ": " + res.data.sqlMessage)
@@ -72,7 +76,7 @@ const LogDeduction = () => {
         navigate("/staff/logs")
     }
 
-    const typeLabel = {distributed: "Distributed", discarded: "Discarded"}[type]
+    const typeLabel = {distributed: "Distributed", discarded: "Discarded", used_in: "Used in recipe"}[type]
     
     return (
         <div>
@@ -86,6 +90,8 @@ const LogDeduction = () => {
                             onClick={()=>setType("distributed")}>Distributed</button>
                     <button className={type === "discarded" ? "navButton selected" : "navButton"} 
                             onClick={()=>setType("discarded")}>Discarded</button>
+                    <button className={type === "used_in" ? "navButton selected" : "navButton"} 
+                            onClick={()=>setType("used_in")}>Used in recipe</button>
                 </div>
 
                 <h3>Items</h3>
@@ -117,7 +123,9 @@ const LogDeduction = () => {
                         <select value={externalId} onChange={e=>setExternalId(e.target.value)}>
                             <option value="">Choose an organization or household</option>
                             {recipients.map(r=> (
-                                <option>{r.name}{r.type === "Household" ? "(household of " + r.household.size + ")" : ""}</option>
+                                <option key={r.external_id} value={r.external_id}>
+                                    {r.name}{r.type === "Household" ? " (household of " + r.household.size + ")" : ""}
+                                </option>
                             ))}
                         </select>
                     </>
@@ -131,10 +139,20 @@ const LogDeduction = () => {
                         </select>
                     </>
                 )}
+
+                {type === "used_in" && (
+                    <>
+                        <h3>Recipe</h3>
+                        <select value={recipeName} onChange={e=>setRecipeName(e.target.value)}>
+                            <option value="">Choose a recipe</option>
+                            {recipes.map(r=> <option key={r.item_type_name} value={r.item_type_name}>{r.item_type_name}</option>)}
+                        </select>
+                    </>
+                )}
             </div>
             <div className="form">
                 <h3>Summary</h3>
-                <p><b>{typeLabel}</b> - {chosenBatch.length}
+                <p><b>{typeLabel}</b> - {chosenBatch.length}{" "}
                         item{chosenBatch.length === 1 ? "" : "s"} selected</p>
                 {error && <p style={{color: "red"}}>{error}</p>}
                 <button className="formButton" onClick={onClick}>Save deduction</button>
