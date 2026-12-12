@@ -3,10 +3,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-const DonationLog = () => {
+const LogDonation = () => {
     return (
-	  <div>DonationLog</div>
+	  <div>LogDonation</div>
     )
 }
 
-export default DonationLog
+export default LogDonation

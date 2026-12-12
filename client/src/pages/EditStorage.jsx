@@ -15,21 +15,21 @@ const EditStorage = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[2])
+    //console.log(location.pathname.split("/")[3])
     const storage_name = location.pathname.split("/")[3]
 
     useEffect(()=>{
-	const fetchStorage = async (storageName) =>{
+	const fetchStorage = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/storages/"+storage_name)
-		console.log(res)
+		//console.log(res)
 		setStorage(res.data[0])
 	    }catch(err){
 		console.log(err)
 	    }
 	};
 	fetchStorage();
-    }, []);
+    }, [storage_name]);
 
     const handleClick = async e =>{
 	e.preventDefault()

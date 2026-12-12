@@ -6,10 +6,18 @@ import axios from "axios";
 
 const EditItem = () => {
     const [item,setItem] = useState({
+	batch_id:null,
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
-	    });
+	expiration_date: null
+    });
+
+    // const [stores,setStores] = useState({
+    // 	storage_name: "",
+    // 	batch_id: null,
+    // 	quantity: null
+    // })
     
     const navigate = useNavigate()
     const location = useLocation()
@@ -18,7 +26,7 @@ const EditItem = () => {
     const batch_id = location.pathname.split("/")[3]
 
     useEffect(()=>{
-	const fetchItem = async (itemName) =>{
+	const fetchItem = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/inventory/"+batch_id)
 		//console.log(res)
@@ -28,7 +36,7 @@ const EditItem = () => {
 	    }
 	};
 	fetchItem();
-    }, []);
+    }, [batch_id]);
 
     const handleClick = async e =>{
 	e.preventDefault()
@@ -42,23 +50,23 @@ const EditItem = () => {
 	
     }
     const handleChange = (e) => {
-	// if(e.target.type == "date" && e.target.date_received == null) {
-	//     e.target.value =null;
-	// }
+	if(e.target.type === "date" && e.target.value === "") {
+	    e.target.value = null;
+	}
 
 	setItem((prev) => ({...prev, [e.target.name]: e.target.value}));
 
     };
 
 
-    console.log(item)
+    //console.log(item)
     return (
 	<div className='form'>
-		<h1>Edit Batch Id: {item.batch_id}</h1>
-		<input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/>
-		<input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/>
-		
-		<input type="date" placeholder={new Date(item.date_received).toLocaleDateString('en-CA')} onChange={handleChange} name="date_received"/>
+	    <h1>Edit batch ID: {item.batch_id}</h1>
+	    <p>Item type name: <input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/></p>
+	    <p>Quantity (number of units): <input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/></p>	    
+	    <p>Date received: <input type="date" defaultValue={item.date_received != null ? item.date_received.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="date_received"/></p>
+	    <p>Expiration date: <input type="date" defaultValue={item.expiration_date != null ? item.expiration_date.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="expiration_date"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

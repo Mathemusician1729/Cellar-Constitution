@@ -30,14 +30,6 @@ input{
     color: rgb(139, 139, 234);
 }
 
-.storedItems{
-    display: table-body;
-}
-.storedItem{
-    display: table-row;
-
-}
-
 table{
     border-collapse: collapse;
     border: 2px solid black;
@@ -54,6 +46,7 @@ th, td{
 
 .form{
     display: flex;
+    align: center;
     flex-direction: column;
     gap: 20px;
 }
@@ -83,38 +76,4 @@ th, td{
     padding: 20px;
     display: flex;
     gap: 10px;
-}
-
-.itemTypes{
-    display: flex;
-    gap: 10px;
-}
-.itemType{
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-}
-.storageTypes{
-    display: flex;
-    gap: 10px;
-}
-.storageType{
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-}
-.storages{
-    display: flex;
-    gap: 10px;
-}
-.storage{
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
 }
