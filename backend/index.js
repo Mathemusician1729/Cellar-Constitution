@@ -456,9 +456,74 @@ app.get("/DeductionLog", (req,res)=>{
 })
 
 // log item donation
+app.post("/ItemDonationLog", (req,res)=>{
+    const q = "CALL log_item_donation(?)"
+    const values = [
+    req.body.donor_id,
+    req.body.item_type_name,
+    req.body.quantity,
+    req.body.storage_name,
+    req.body.date_donated,
+    req.body.expiration_date == null 
+    || req.body.expiration_date == "" ? null : req.body.expiration_date
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Item donation successfully logged.")
+    })
+})
+
 // log monetary donation
+app.post("/MonetaryDonationLog", (req,res)=>{
+    const q = "CALL log_monetary_donation(?)"
+    const values = [
+    req.body.donor_id,
+    req.body.amount
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Monetary donation successfully logged.")
+    })
+})
+
 // log purchase
+app.post("/PurchaseLog", (req,res)=>{
+    const q = "CALL log_purchase(?)"
+    const values = [
+    req.body.seller_id,
+    req.body.item_type_name,
+    req.body.quantity,
+    req.body.storage_name,
+    req.body.price,
+    req.body.date_purchased,
+    req.body.expiration_date == null 
+    || req.body.expiration_date == "" ? null : req.body.expiration_date
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Purchase successfully logged.")
+    })
+})
 // log deduction
+app.post("/DeductionLog", (req,res)=>{
+    const q = "CALL log_deduction(?)"
+    const values = [
+    req.body.batch_id,
+    req.body.quantity,
+    req.body.type,
+    req.body.reason == null ? null : req.body.reason,
+    req.body.external_id == null ? null : req.body.external_id,
+    req.body.recipe_name == null ? null : req.body.recipe_name
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Deduction successfully logged.")
+    })
+})
 
 // display admin calendar
 // add volunteer shift
