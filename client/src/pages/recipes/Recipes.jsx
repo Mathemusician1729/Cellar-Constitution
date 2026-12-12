@@ -17,9 +17,10 @@ const Recipes = () => {
   const [selected, setSelected] = useState("") // the selected recipe
   const [ingredients, setIngredients] = useState([])
   const [flags, setFlags] = useState([]) // dietary flags
+  const [error, setError] = useState("")
 
   useEffect(()=> {
-    fetchList("Recipes", setRecipes)
+    fetchList("Recipes", setRecipes);
   }, []);
 
   // this reruns everytime a new recipe is selected
@@ -33,6 +34,54 @@ const Recipes = () => {
     fetchList(`Recipes/${name}/Ingredients`, setIngredients);
     fetchList(`Recipes/${name}/Flags`, setFlags)
   }, [selected]);
+
+  useEffect(()=> {
+    setError("")
+  }, [selected]);
+
+  const removeIngredient = async (ingredientName) => {
+    setError("")
+    try{
+      const res = await axios.delete(
+        `http://localhost:8080/Recipes/${encodeURIComponent(selected)}/Ingredients/${encodeURIComponent(ingredientName)}`
+      )
+      if (res.data.sqlMessage) { return setError(res.data.sqlMessage) }
+      fetchList(`Recipes/${encodeURIComponent(selected)}/Ingredients`, setIngredients)
+      } catch(err) {
+        console.log(err)
+        setError("Cannot reach the server.")
+    }
+  }
+
+  const removeFlag = async (flag) => {
+    setError("")
+    try{
+      const res = await axios.delete(
+        `http://localhost:8080/Recipes/${encodeURIComponent(selected)}/Flags/${encodeURIComponent(flag)}`
+      )
+      if (res.data.sqlMessage) { return setError(res.data.sqlMessage) }
+      fetchList(`Recipes/${encodeURIComponent(selected)}/Flags`, setFlags)
+      } catch(err) {
+        console.log(err)
+        setError("Cannot reach the server.")
+    }
+  }
+
+  const deleteRecipe = async () => {
+    if (!window.confirm(`Delete the recipe for ${selected}?`)) { return }
+    setError("")
+    try{
+      const res = await axios.delete(
+        `http://localhost:8080/Recipes/${encodeURIComponent(selected)}`
+      )
+      if (res.data !== "Recipe successfully deleted.") { return setError(res.data.sqlMessage || res.data) }
+      setSelected("")
+      fetchList("Recipes", setRecipes) // reloads recipe buttons
+      } catch(err) {
+        console.log(err)
+        setError("Cannot reach the server.")
+    }
+  }
 
     return (
       <div>
@@ -62,6 +111,7 @@ const Recipes = () => {
                       <tr>
                         <th>Ingredient</th>
                         <th>Quantity</th>
+                        <th></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -69,6 +119,9 @@ const Recipes = () => {
                         <tr key={i.ingredient_name}>
                           <td>{i.ingredient_name}</td>
                           <td>{i.quantity}</td>
+                          <td>
+                            <button onClick={()=>removeIngredient(i.ingredient_name)}>Remove</button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -78,9 +131,17 @@ const Recipes = () => {
                 <h3>Dietary flags</h3>
                 {flags.length === 0 ? <p>None.</p> : (
                   <ul>
-                    {flags.map(f=> <li key={f.dietary_flag}>{f.dietary_flag}</li>)}
+                    {flags.map(f=> (
+                      <li key={f.dietary_flag}>
+                        {f.dietary_flag}{" "}
+                        <button onClick={()=>removeFlag(f.dietary_flag)}>Remove</button>
+                      </li>
+                    ))}
                   </ul>
                 )}
+
+                {error && <p style={{color: "red"}}>{error}</p>}
+                <button className="formButton" onClick={deleteRecipe}>Delete recipe</button>
             </div>
           )}
       </div>
