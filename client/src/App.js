@@ -7,6 +7,9 @@ import Calendar from "./pages/Calendar";
 import ContactPage from "./pages/ContactPage";
 import DonationLog from "./pages/logs/DonationLog";
 import Deductions from "./pages/logs/Deductions";
+import ViewLogs from "./pages/logs/ViewLogs";
+import LogDonation from "./pages/logs/LogDonation";
+import LogDeduction from "./pages/logs/LogDeduction";
 import Home from "./pages/Home";
 import Homepage from "./pages/homepage";
 import HomeLayout from "./pages/HomeLayout";
@@ -30,7 +33,8 @@ import AddStorageType from "./pages/AddStorageType";
 import EditStorageType from "./pages/EditStorageType";
 
 import Login from "./pages/Login";
-import Recipes from "./pages/recipes";
+import Recipes from "./pages/recipes/Recipes";
+import AddRecipe from "./pages/recipes/AddRecipe";
 
 // Volunteer
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
@@ -107,7 +111,11 @@ function App() {
 	    <Route path="contacts" element={<ContactPage />} />
 	    <Route path="donations" element={<DonationLog />} />
             <Route path="deductions" element={<Deductions />} />
+            <Route path="logs" element={<ViewLogs />} />
+            <Route path="logs/donation" element={<LogDonation />} />
+            <Route path="logs/deduction" element={<LogDeduction />} />
 	    <Route path="recipes" element={<Recipes />} />
+            <Route path="recipes/add" element={<AddRecipe />} />
 	    <Route path='email' element={<Email />} />
 
             <Route path="inventory" element={<Inventory />} />

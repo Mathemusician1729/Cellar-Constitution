@@ -1014,14 +1014,257 @@ app.put("/storage-types/:type_name", (req, res)=>{
 // ========================= recipes ===========================
 
 // display recipes
+app.get("/Recipes", (req,res)=>{
+    const q = "SELECT * FROM recipe JOIN item_type ON recipe.item_type_name = item_type.type_name"
+    
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // get recipe
+app.get("/Recipes/:item_type_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM recipe JOIN item_type ON recipe.item_type_name = item_type.type_name WHERE recipe.item_type_name = ?"
+    
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display recipe ingredients
+app.get("/Recipes/:item_type_name/Ingredients", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM ingredient_for WHERE recipe_name = ?"
+
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display recipe dietary flags
+app.get("/Recipes/:item_type_name/Flags", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM dietary_flags WHERE item_type_name = ?"
+
+    db.query(q,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
 // add recipe
+app.post("/Recipes", (req,res)=>{
+    const q = "INSERT INTO recipe (item_type_name) VALUES (?)"
+    const values = [
+    req.body.item_type_name
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Recipe successfully added.")
+    })
+})
+
 // delete recipe
+app.delete("/Recipes/:item_type_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q0 = "SELECT * FROM used_in WHERE recipe_name = ?"
+    const q1 = "DELETE FROM ingredient_for WHERE recipe_name = ?"
+    const q2 = "DELETE FROM recipe WHERE item_type_name = ?"
+
+    db.query(q0,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    if(data.length > 0) return res.json("Cannot delete recipe because it's been used in a deduction.")
+
+    db.query(q1,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+
+    db.query(q2,[item_type_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Recipe successfully deleted.")
+    })
+    })
+    })
+})
 // add ingredient to recipe
+app.post("/Recipes/:item_type_name/Ingredients", (req, res)=>{
+    const q = "INSERT INTO ingredient_for (ingredient_name, recipe_name, quantity) VALUES (?)"
+    const values = [
+    req.body.ingredient_name,
+    req.params.item_type_name,
+    req.body.quantity,
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingredient successfully added.")
+    })
+})
+
 // remove ingredient from recipe
+app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const ingredient_name = req.params.ingredient_name;
+    const q = "DELETE FROM ingredient_for WHERE recipe_name = ? AND ingredient_name = ?"
+
+    db.query(q,[item_type_name, ingredient_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingredient successfully removed.")
+    })
+})
+
 // edit ingredient quantity
+app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const ingredient_name = req.params.ingredient_name;
+    const q = "UPDATE ingredient_for SET quantity = ? WHERE recipe_name = ? AND ingredient_name = ?"
+
+    const values=[
+    req.body.quantity
+    ]
+
+    db.query(q,[...values, item_type_name, ingredient_name], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Ingriedent quantity successfully updated.")
+    })
+})
+
 // add dietary flag
+app.post("/Recipes/:item_type_name/Flags", (req,res)=>{
+    const q = "INSERT INTO dietary_flags (item_type_name, dietary_flag) VALUES (?)"
+    const values = [
+    req.params.item_type_name,
+    req.body.dietary_flag,
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Dietary flag successfully added.")
+    })
+})
+
 // remove dietary flag
+app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
+    const item_type_name = req.params.item_type_name;
+    const dietary_flag = req.params.dietary_flag;
+    const q = "DELETE FROM dietary_flags WHERE item_type_name = ? AND dietary_flag = ?"
+
+    db.query(q,[item_type_name, dietary_flag], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Dietary flag sucessfully removed.")
+    })
+})
+
+// ========================= logs ===========================
+// display item donation log
+app.get("/ItemDonationLog", (req,res)=>{
+    const q = "SELECT * FROM donation_log ORDER by date_donated DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display monetary donation log
+app.get("/MonetaryDonationLog", (req,res)=>{
+    const q = "SELECT * FROM monetary_donation_log ORDER by timestamp DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display purchase log
+app.get("/PurchaseLog", (req,res)=>{
+    const q = "SELECT * FROM purchase_log ORDER by date_purchased DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// display deduction log
+app.get("/DeductionLog", (req,res)=>{
+    const q = "SELECT * FROM deduction_log ORDER by timestamp DESC"
+    db.query(q,(err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+
+// log item donation
+app.post("/ItemDonationLog", (req,res)=>{
+    const q = "CALL log_item_donation(?)"
+    const values = [
+    req.body.donor_id,
+    req.body.item_type_name,
+    req.body.quantity,
+    req.body.storage_name,
+    req.body.date_donated,
+    req.body.expiration_date == null 
+    || req.body.expiration_date == "" ? null : req.body.expiration_date
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Item donation successfully logged.")
+    })
+})
+
+// log monetary donation
+app.post("/MonetaryDonationLog", (req,res)=>{
+    const q = "CALL log_monetary_donation(?)"
+    const values = [
+    req.body.donor_id,
+    req.body.amount
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Monetary donation successfully logged.")
+    })
+})
+
+// log purchase
+app.post("/PurchaseLog", (req,res)=>{
+    const q = "CALL log_purchase(?)"
+    const values = [
+    req.body.seller_id,
+    req.body.item_type_name,
+    req.body.quantity,
+    req.body.storage_name,
+    req.body.price,
+    req.body.date_purchased,
+    req.body.expiration_date == null 
+    || req.body.expiration_date == "" ? null : req.body.expiration_date
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Purchase successfully logged.")
+    })
+})
+// log deduction
+app.post("/DeductionLog", (req,res)=>{
+    const q = "CALL log_deduction(?)"
+    const values = [
+    req.body.batch_id,
+    req.body.quantity,
+    req.body.type,
+    req.body.reason == null ? null : req.body.reason,
+    req.body.external_id == null ? null : req.body.external_id,
+    req.body.recipe_name == null ? null : req.body.recipe_name
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Deduction successfully logged.")
+    })
+})
 
 // display admin calendar
 // add volunteer shift

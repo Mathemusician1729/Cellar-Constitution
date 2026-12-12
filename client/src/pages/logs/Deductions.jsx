@@ -3,10 +3,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-const Deductions = () => {
+const ViewLogs = () => {
     return (
-	  <div>Deductions</div>
+	  <div>ViewLogs</div>
     )
 }
 
-export default Deductions
+export default ViewLogs
