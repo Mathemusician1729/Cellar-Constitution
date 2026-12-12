@@ -2,6 +2,8 @@ import React, { useState, useEffect, use } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 
+const REASONS = ["Expired", "Damaged", "Spoiled", "Recalled"]
+
 const LogDeduction = () => {
     const [type, setType] = useState("distributed") // default type
     const [batches, setBatches] = useState([])
@@ -10,6 +12,7 @@ const LogDeduction = () => {
     const [recipients, setRecipients] = useState([])
     const [externalId, setExternalId] = useState("")
     const [error, setError] = useState("")
+    const [reason, setReason] = useState("")
     const navigate = useNavigate()
 
     useEffect(()=>{
@@ -27,7 +30,7 @@ const LogDeduction = () => {
 
     useEffect(()=>{
         setError("")
-    }, [type, amounts, externalId]);
+    }, [type, amounts, externalId, reason]);
 
     // (+/-) buttons in inventory list
     const selectAmount = (batch, change) => {
@@ -54,7 +57,7 @@ const LogDeduction = () => {
                     batch_id: batch.batch_id,
                     quantity: amounts[batch.batch_id],
                     type: type,
-                    reason: null,
+                    reason: type === "discarded" ? reason : null,
                     external_id: type === "distributed" ? externalId : null,
                     recipe_name: null
                 })
@@ -69,7 +72,7 @@ const LogDeduction = () => {
         navigate("/staff/logs")
     }
 
-    const typeLabel = {distributed: "Distributed"}[type]
+    const typeLabel = {distributed: "Distributed", discarded: "Discarded"}[type]
     
     return (
         <div>
@@ -81,6 +84,8 @@ const LogDeduction = () => {
                 <div className="navButtons">
                     <button className={type === "distributed" ? "navButton selected" : "navButton"} 
                             onClick={()=>setType("distributed")}>Distributed</button>
+                    <button className={type === "discarded" ? "navButton selected" : "navButton"} 
+                            onClick={()=>setType("discarded")}>Discarded</button>
                 </div>
 
                 <h3>Items</h3>
@@ -114,6 +119,15 @@ const LogDeduction = () => {
                             {recipients.map(r=> (
                                 <option>{r.name}{r.type === "Household" ? "(household of " + r.household.size + ")" : ""}</option>
                             ))}
+                        </select>
+                    </>
+                )}
+
+                {type === "discarded" && (
+                    <>
+                        <h3>Reason</h3>
+                        <select value={reason} onChange={e=>setReason(e.target.value)}>
+                            {REASONS.map(r=> <option key={r}>{r}</option>)}
                         </select>
                     </>
                 )}
