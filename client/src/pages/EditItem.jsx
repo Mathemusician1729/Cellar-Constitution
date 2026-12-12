@@ -35,7 +35,7 @@ const EditItem = () => {
 	e.preventDefault()
 	try{
 	    const res = await axios.put("http://localhost:8080/inventory/"+batch_id, item)
-	    console.log(res)
+	    //console.log(res)
 	    navigate("/inventory")
 	}
 	catch(err){
@@ -44,10 +44,11 @@ const EditItem = () => {
 	
     }
     const handleChange = (e) => {
-	// if(e.target.type == "date" && e.target.date_received == null) {
-	//     e.target.value =null;
-	// }
+	if(e.target.type == "date" && e.target.value == "") {
+	    e.target.value = null;
+	}
 
+	console.log(e.target.value)
 	setItem((prev) => ({...prev, [e.target.name]: e.target.value}));
 
     };
@@ -59,8 +60,8 @@ const EditItem = () => {
 	    <h1>Edit batch ID: {item.batch_id}</h1>
 	    <p>Item type name: <input type="text" placeholder={item.item_type_name} onChange={handleChange} name="item_type_name"/></p>
 	    <p>Quantity (number of units): <input type="number" placeholder={item.quantity} onChange={handleChange} name="quantity"/></p>	    
-	    <p>Date received: <input type="date" placeholder={new Date(item.date_received).toLocaleDateString('en-CA')} onChange={handleChange} name="date_received"/></p>
-	    <p>Expiration date: <input type="date" placeholder={new Date(item.expiration_date).toLocaleDateString('en-CA')} onChange={handleChange} name="expiration_date"/></p>
+	    <p>Date received: <input type="date" defaultValue={item.date_received != null ? item.date_received.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="date_received"/></p>
+	    <p>Expiration date: <input type="date" defaultValue={item.expiration_date != null ? item.expiration_date.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="expiration_date"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

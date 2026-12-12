@@ -759,8 +759,8 @@ app.put("/inventory/:batch_id", (req, res)=>{
     const values=[
 	req.body.item_type_name,
 	req.body.quantity,
-	req.body.date_received,
-	req.body.expiration_date
+	req.body.date_received == "" ? null : req.body.date_received,
+	req.body.expiration_date == "" ? null : req.body.expiration_date
     ]
 
     db.query(q,[...values,batch_id], (err,data)=>{
