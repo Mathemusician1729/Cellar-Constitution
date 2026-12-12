@@ -1,5 +1,5 @@
+DROP DATABASE IF EXISTS cellar_constitution_db; 
 CREATE DATABASE cellar_constitution_db;
-
 USE cellar_constitution_db;
 
 CREATE TABLE contact (
@@ -288,22 +288,3 @@ CREATE TABLE used_in (
     FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity),
     FOREIGN KEY (recipe_name) REFERENCES recipe(item_type_name)
 );
-
--- SELECTION QUERY --
-SELECT 
-    ec.external_id,
-	ec.name,
-    h.household_size,
-    CASE
-		WHEN h.household_id IS NOT NULL THEN 'Household'
-        WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
-        WHEN d.donor_id IS NOT NULL THEN 'Donor'
-        WHEN o.org_id IS NOT NULL THEN 'Organization'
-        ELSE 'Other'
-	END AS type,
-	ec.email, ec.phone_number, ec.address
-FROM external_contact ec
-LEFT JOIN household h ON ec.external_id = h.household_id
-LEFT JOIN supplier s ON ec.external_id = s.supplier_id
-LEFT JOIN donor d ON ec.external_id = d.donor_id
-LEFT JOIN external_org o ON ec.external_id = o.org_id
