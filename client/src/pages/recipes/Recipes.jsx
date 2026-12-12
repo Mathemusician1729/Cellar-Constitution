@@ -14,11 +14,25 @@ const fetchList = async (address, setter) => {
 
 const Recipes = () => {
   const [recipes, setRecipes] = useState([])
-  const [selected, setSelected] = useState("")
+  const [selected, setSelected] = useState("") // the selected recipe
+  const [ingredients, setIngredients] = useState([])
+  const [flags, setFlags] = useState([]) // dietary flags
 
   useEffect(()=> {
     fetchList("Recipes", setRecipes)
   }, []);
+
+  // this reruns everytime a new recipe is selected
+  useEffect(()=> {
+    setIngredients([])
+    setFlags([])
+
+    if (selected === "") { return }
+
+    const name = encodeURIComponent(selected) // encodeURIComponent allows slashes and whitespace 
+    fetchList(`Recipes/${name}/Ingredients`, setIngredients);
+    fetchList(`Recipes/${name}/Flags`, setFlags)
+  }, [selected]);
 
     return (
       <div>
@@ -29,15 +43,46 @@ const Recipes = () => {
           <h3>All recipes</h3>
           {recipes.length === 0 && <p>No recipes yet.</p>}
           <div className="navButtons">
-            {recipes.map(r=> {
+            {recipes.map(r=> (
               <button key={r.item_type_name} className={selected === r.item_type_name ? "navButton selected" : "navButton"}
                       onClick={()=>setSelected(r.item_type_name)}>
                 {r.item_type_name}
               </button>
-            })}
+            ))}
           </div>
-          {selected && <p>Selected: <b>{selected}</b></p>}
         </div>
+        {selected && (
+            <div className="form">
+                <h2>{selected}</h2>
+                <h3>Ingredients</h3>
+
+                {ingredients.length === 0 ? <p>No ingredients.</p> : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ingredient</th>
+                        <th>Quantity</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ingredients.map(i=> (
+                        <tr key={i.ingredient_name}>
+                          <td>{i.ingredient_name}</td>
+                          <td>{i.quantity}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                <h3>Dietary flags</h3>
+                {flags.length === 0 ? <p>None.</p> : (
+                  <ul>
+                    {flags.map(f=> <li key={f.dietary_flag}>{f.dietary_flag}</li>)}
+                  </ul>
+                )}
+            </div>
+          )}
       </div>
     )
 };
