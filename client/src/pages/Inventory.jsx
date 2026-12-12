@@ -84,12 +84,12 @@ const Inventory = () => {
 			    <th scope="row">{storedItem.batch_id}</th>
  	      		    <td>{storedItem.item_type_name}</td>
  	     		    <td>{storedItem.quantity}</td>
-			    <td>[to-do: unit quantity]</td>
+			    <td>{storedItem.unit_quantity} {storedItem.measurement_unit == null ? storedItem.item_type_name : storedItem.measurement_unit}</td>
 			    <td>[to-do: storage]</td>
 			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
 			    <td>{getDietaryFlags(storedItem.item_type_name).toString()}</td>
 			    <td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
-			    <td>[to-do: perishable]</td>
+			    <td>{storedItem.perishable == 1 ? "yes" : "no"}</td>
 			    <td>{storedItem.expiration_date == null ? "—" : (new Date(storedItem.expiration_date)).toDateString()}</td>
  			    <td><button className="edit"><Link to={`/inventory/edit/${storedItem.batch_id}`}>Edit</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storedItem.batch_id)}>Delete</button></td>
