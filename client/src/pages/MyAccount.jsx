@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { getRole, getUserId } from "../auth";
+import { useNavigate } from "react-router-dom"
+import { getRole, getUserId, logout } from "../auth";
 
 const LABELS = {admin: "Admin", staff: "Staff", volunteer: "Volunteer"}
 
@@ -15,6 +16,8 @@ const MyAccount = () => {
   })
   const [error, setError] = useState("")
   const [message, setMessage] = useState("") // "saved" message
+  const [internalId, setInternalId] = useState(null) // required for deleting volunteer account
+  const navigate = useNavigate()
 
   useEffect(()=> {
     const fetchAccount = async() => {
@@ -25,6 +28,7 @@ const MyAccount = () => {
         if (res.data.length === 0) { return setError(`No account found for ${email}.`) }
 
         const a = res.data[0]
+        setInternalId(a.internal_id)
         setAccount({
           name: a.name || "",
           email: a.email,
@@ -70,6 +74,21 @@ const MyAccount = () => {
       setError("Cannot reach the server.")
     }
   }
+  
+  // for volunteer only
+  const deleteAccount = async () => {
+    if (!window.confirm("Delete your account? This also cancels your upcoming shifts.")) { return }
+    setError("")
+    
+    try{
+      await axios.delete(`http://localhost:8080/volunteer/${internalId}`)
+      logout()
+      navigate("/")
+    } catch(err) {
+      console.log(err)
+      setError(err.response ? err.response.data.error : "Cannot reach the server.")
+    }
+  }
 
     return( 
       <div>
@@ -97,6 +116,13 @@ const MyAccount = () => {
 
         {error && <p style={{color: "red"}}>{error}</p>}
         {message && <p style={{color: "green"}}>{message}</p>}
+        {role === "volunteer" && (
+          <div className="form">
+              <h3>Delete my account</h3>
+              <p>This will cancel any upcoming shifts and removes your account.</p>
+              <button className="formButton" onClick={deleteAccount}>Delete account</button>
+          </div>
+        )}
       </div>
     )
 };
