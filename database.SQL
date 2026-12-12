@@ -177,7 +177,7 @@ CREATE TABLE storage_type (
 CREATE TABLE storage (
     storage_name VARCHAR(50) NOT NULL PRIMARY KEY,
     type_name VARCHAR(50) NOT NULL,
-    capacity INT NOT NULL,
+    capacity INT,
     location VARCHAR(50),
     FOREIGN KEY (type_name) REFERENCES storage_type(type_name)
 );

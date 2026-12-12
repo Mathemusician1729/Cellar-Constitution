@@ -12,6 +12,12 @@ const EditItem = () => {
 	date_received: null,
 	expiration_date: null
     });
+
+    // const [stores,setStores] = useState({
+    // 	storage_name: "",
+    // 	batch_id: null,
+    // 	quantity: null
+    // })
     
     const navigate = useNavigate()
     const location = useLocation()

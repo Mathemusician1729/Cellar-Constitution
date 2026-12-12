@@ -936,12 +936,13 @@ app.delete("/item-types/:type_name", (req, res)=>{
 // edit item type
 app.put("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
-    const q =  "UPDATE item_type SET `unit_quantity`=?, `perishable`=?, `storage_type_name`=? WHERE type_name = ?";
+    const q =  "UPDATE item_type SET `unit_quantity`=?, `measurement_unit`=?, `perishable`=?, `storage_type_name`=? WHERE type_name = ?";
 
     const values=[
 	req.body.unit_quantity,
-	req.body.perishable == "true" ? true : false,
-	(req.body.storage_type_name == "") ? null : req.body.storage_type_name
+	req.body.measurement_unit,
+	req.body.perishable === "true" || req.body.perishable === 1 ? true : false,
+	req.body.storage_type_name === "" || req.body.storage_type_name === null ? null : req.body.storage_type_name
     ]
 
     db.query(q,[...values,type_name], (err,data)=>{

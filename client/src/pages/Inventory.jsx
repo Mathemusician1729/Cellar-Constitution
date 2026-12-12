@@ -39,6 +39,7 @@ const Inventory = () => {
 			<th scope="col">Item Type</th>	
 			<th scope="col">Quantity</th>
 			<th scopt="col">Unit Quantity</th>
+			<th scopt="col">Storage</th>
 			<th scope="col">Date Received</th>
 			<th scope="col">Dietary Flags</th>
 			<th scope="col">Nutrition Facts</th>
@@ -55,6 +56,7 @@ const Inventory = () => {
  	      		    <td>{storedItem.item_type_name}</td>
  	     		    <td>{storedItem.quantity}</td>
 			    <td>[to-do: unit quantity]</td>
+			    <td>[to-do: storage]</td>
 			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
 			    <td>[to-do: dietary flags]</td>
 			<td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>

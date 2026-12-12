@@ -25,10 +25,10 @@ const EditItemType = () => {
     const type_name = location.pathname.split("/")[3]
 
     useEffect(()=>{
-	const fetchItemType = async (itemTypeName) =>{
+	const fetchItemType = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types/"+type_name)
-		//console.log(res)
+		console.log(res)
 
 		setItemType(res.data[0])
 	    }catch(err){
@@ -36,7 +36,7 @@ const EditItemType = () => {
 	    }
 	};
 	fetchItemType();
-    }, []);
+    }, [type_name]);
 
     useEffect(()=>{
 	const fetchDietaryFlags = async () =>{
@@ -49,21 +49,20 @@ const EditItemType = () => {
 	    }
 	};
 	fetchDietaryFlags();
-    }, []);
+    }, [type_name]);
     
     const handleClick = async e =>{
 	e.preventDefault()
 	
 	try{
 	    await axios.put("http://localhost:8080/item-types/"+type_name, itemType)
-	    
 	    if(dfs_changed){
 
 		// delete existing dietary flags for this item type
 		await axios.delete("http://localhost:8080/dietary-flags/"+type_name)
 		for(let i=0; i<df2.length; i++){ // add each new dietary flag the user entered
 		    const data = {item_type_name: type_name, dietary_flag: df2[i]}
-		    const res = await axios.put("http://localhost:8080/dietary-flags", data)
+		    await axios.put("http://localhost:8080/dietary-flags", data)
 		}
 	    }
 	    navigate("/item-types")
@@ -75,11 +74,11 @@ const EditItemType = () => {
     }
 
     const handleChange = (e) => {
-	e.target.value = (e.target.type == "checkbox" ? e.target.checked : e.target.value)
+	e.target.value = (e.target.type === "checkbox" ? e.target.checked : e.target.value)
 	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
-	if(e.target.type == "checkbox")
-	    e.target.checked  = (e.target.checked == 1 ? 0 : 1)
-	if(e.target.name == "dietary_flags"){
+	if(e.target.type === "checkbox")
+	    e.target.checked  = (e.target.checked === 1 ? 0 : 1)
+	if(e.target.name === "dietary_flags"){
 	    df2 = e.target.value.split(",")
 	    dfs_changed = true
 	}
@@ -102,8 +101,8 @@ const EditItemType = () => {
 	    <h1>Edit Item Type: {itemType.type_name}</h1>
 	    <p> Unit Quantity: 
 		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
-	    <input type="text" placeholder={itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
-	    <p>Perishable: <input type="checkbox" checked={itemType.perishable==1 || itemType.perishable=="true"} onChange={handleChange} name="perishable" /> </p>
+	    <input type="text" placeholder={itemType.measurement_unit === null ? itemType.type_name : itemType.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
+	    <p>Perishable: <input type="checkbox" checked={itemType.perishable===1 || itemType.perishable==="true"} onChange={handleChange} name="perishable" /> </p>
 	    <p>Proper Storage Type: <input type="text" placeholder={itemType.storage_type_name == null ? "any" : itemType.storage_type_name} onChange={handleChange} name="storage_type_name"/></p>
 	    <p>Dietary Flags: <input type="text" placeholder={df} onChange={handleChange} name="dietary_flags"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
