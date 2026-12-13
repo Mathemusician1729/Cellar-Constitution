@@ -19,6 +19,9 @@ const mainLinks = [
     { to: '/volunteer',          label: 'My Dashboard',   end: true, roles: ['volunteer'] },
     { to: '/volunteer/calendar', label: 'Shift Calendar', roles: ['volunteer'] },
     { to: '/volunteer/hours',    label: 'My Hours',       roles: ['volunteer'] },
+    { to: '/volunteer/logs',     label: 'View Logs',      roles: ['volunteer'] },
+    { to: '/volunteer/recipes',  label: 'Recipes',        roles: ['volunteer'] },
+    
 
     // admin
     { to: '/admin', label: 'Organization', end: true, roles: ['admin'] },
