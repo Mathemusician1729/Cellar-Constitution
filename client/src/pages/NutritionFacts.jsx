@@ -10,7 +10,7 @@ const NutritionFacts = () => {
     const location = useLocation()
 
     //console.log(location.pathname.split("/")[2])
-    const item_type_name = location.pathname.split("/")[3]
+    const item_type_name = location.pathname.split("/")[2]
 
    
 

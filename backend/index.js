@@ -853,7 +853,11 @@ app.post('/email/send', async (req, res) => {
 // inventory 
 // display inventory
 app.get("/inventory", (req,res)=>{
-    const q = "SELECT * FROM stored_item"
+    const q = `
+SELECT SI.batch_id, SI.item_type_name, SI.quantity, IT.unit_quantity, IT.measurement_unit, SI.date_received, IT.perishable, SI.expiration_date
+FROM stored_item AS SI, item_type AS IT
+WHERE SI.item_type_name = IT.type_name
+`
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
@@ -1265,6 +1269,7 @@ app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 })
 
 // edit ingredient quantity
+
 app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
     const item_type_name = req.params.item_type_name;
     const ingredient_name = req.params.ingredient_name;
@@ -1442,6 +1447,7 @@ app.put("/account/:email", (req,res)=>{
     return res.json("Account successfully updated.")
     })
 })
+
 
 // display admin calendar
 // add volunteer shift

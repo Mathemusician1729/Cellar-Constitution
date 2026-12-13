@@ -20,6 +20,7 @@ const ItemTypes = () => {
 	fetchAllItemTypes();
     }, []);
 
+    // Dietary flags for all item types
     const [dietaryFlags, setDietaryFlags] = useState([])
 
     useEffect(()=>{
@@ -36,6 +37,7 @@ const ItemTypes = () => {
 	fetchAllDietaryFlags();
     }, [])
 
+    // easy access to specific item type's dietary flag
     const getDietaryFlags = (type_name) =>{
 	let df=[]
 	dietaryFlags.forEach (function(value, key) {
@@ -43,7 +45,7 @@ const ItemTypes = () => {
 		df.push(value.dietary_flag)
 	    }
 	    
-})
+	})
 	return df
     }
     
@@ -79,7 +81,7 @@ const ItemTypes = () => {
 			<tr className="itemType" key={itemType.type_name}> 
 	      		    <th scope="row">{itemType.type_name}</th>
 	      		    <td>{itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}</td>
-			    <td>{(itemType.perishable === true) ? "yes" : "no"}</td>
+			    <td>{(itemType.perishable == 1) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
 			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
 			    <td>[used-in link here]</td>
