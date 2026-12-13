@@ -234,6 +234,17 @@ CREATE TABLE stored_item (
     FOREIGN KEY (storage_name) REFERENCES storage(storage_name)
     );
 
+CREATE TABLE stores (
+    storage_name VARCHAR(50) NOT NULL,
+    batch_id INT NOT NULL,
+    quantity FLOAT(32),
+    PRIMARY KEY (storage_name, batch_id)
+);
+
+ALTER TABLE stores
+ADD CONSTRAINT fk_batch_id_stores
+FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
+
 ALTER TABLE item_purchased
 ADD CONSTRAINT fk_batch_id_purchased
 FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
