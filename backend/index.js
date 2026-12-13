@@ -19,6 +19,7 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 });
 
+// ========================= dashboards ===========================
 // staff dashboard 
 app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items for staff
     const p = db.promise()
@@ -113,6 +114,96 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
     })
 });
 
+// volunteer dashboard
+app.get("/dashboard/volunteer/:id", async (req, res) => {
+    const p = db.promise()
+	const identifier = req.params.id
+	let id
+
+	if (/^\d+$/.test(identifier)) {
+	    id = Number(identifier)
+	} else {
+	    const [[volunteerId]] = await p.query(`
+        SELECT ic.internal_id
+        FROM internal_contact ic
+        JOIN volunteer v ON v.internal_id = ic.internal_id
+        WHERE ic.email = ?`, [identifier])
+
+	    if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
+	    id = volunteerId.internal_id
+	}
+
+	if (!Number.isInteger(id) || id < 1) {
+	    return res.status(400).json({ error: "Invalid volunteer ID" })
+	}
+
+	// the volunteer and their supervisor's contact details
+	const [[me]] = await p.query(`
+      SELECT
+        c.name,
+        v.hours_worked,
+        sc.name         AS supervisor_name,
+        sc.email        AS supervisor_email,
+        sc.phone_number AS supervisor_phone
+      FROM volunteer v
+      JOIN internal_contact ic  ON ic.internal_id = v.internal_id
+      JOIN contact c            ON c.email = ic.email
+      JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
+      JOIN contact sc           ON sc.email = sic.email
+      WHERE v.internal_id = ?`, [id])
+
+	// a shift counts as "completed" once its end time has passed
+	const [[stats]] = await p.query(`
+      SELECT
+        SUM(CASE
+          WHEN TIMESTAMP(date, end_timestamp) <= NOW()
+           AND YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
+          THEN TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp)) END) / 3600 AS hours_this_month,
+        SUM(date = CURDATE()) AS shifts_today,
+        SUM(TIMESTAMP(date, end_timestamp) <= NOW()) AS shifts_completed
+      FROM scheduled_for
+      WHERE v_id = ?`, [id])
+
+	// shifts that haven't ended yet, with each shift's manager
+	const [upcomingShifts] = await p.query(`
+      SELECT
+        sf.task_name AS role,
+        DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
+        TIME_FORMAT(sf.start_timestamp, '%H:%i') AS start_time,
+        TIME_FORMAT(sf.end_timestamp, '%H:%i') AS end_time,
+        sf.location,
+        mc.name AS manager
+      FROM scheduled_for sf
+      JOIN volunteer_shift vs
+        ON vs.task_name = sf.task_name
+       AND vs.date = sf.date
+       AND vs.start_timestamp = sf.start_timestamp
+       AND vs.end_timestamp = sf.end_timestamp
+       AND vs.location = sf.location
+      LEFT JOIN internal_contact mic ON mic.internal_id = vs.manager_id
+      LEFT JOIN contact mc           ON mc.email = mic.email
+      WHERE sf.v_id = ?
+        AND TIMESTAMP(sf.date, sf.end_timestamp) > NOW()
+      ORDER BY sf.date, sf.start_timestamp
+      LIMIT 10`, [id])
+
+	return res.json({
+	    name: me.name,
+	    totalHours: me.hours_worked,
+	    hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
+	    shiftsToday: Number(stats.shifts_today) || 0,
+	    shiftsCompleted: Number(stats.shifts_completed) || 0,
+	    nextShift: upcomingShifts[0] || null,
+	    upcomingShifts,
+	    supervisor: {
+		name: me.supervisor_name,
+		email: me.supervisor_email,
+		phone: me.supervisor_phone,
+	    },
+	})
+});
+
+// ========================= calendar ===========================
 // get shifts from calendar
 app.get("/shifts", async (req, res) => {
     const p = db.promise()
@@ -371,96 +462,7 @@ app.delete("/shifts", async(req, res) => {
     return res.json({message: 'Shift Deleted'})
 });
 
-// volunteer dashboard
-app.get("/dashboard/volunteer/:id", async (req, res) => {
-    const p = db.promise()
-	const identifier = req.params.id
-	let id
-
-	if (/^\d+$/.test(identifier)) {
-	    id = Number(identifier)
-	} else {
-	    const [[volunteerId]] = await p.query(`
-        SELECT ic.internal_id
-        FROM internal_contact ic
-        JOIN volunteer v ON v.internal_id = ic.internal_id
-        WHERE ic.email = ?`, [identifier])
-
-	    if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
-	    id = volunteerId.internal_id
-	}
-
-	if (!Number.isInteger(id) || id < 1) {
-	    return res.status(400).json({ error: "Invalid volunteer ID" })
-	}
-
-	// the volunteer and their supervisor's contact details
-	const [[me]] = await p.query(`
-      SELECT
-        c.name,
-        v.hours_worked,
-        sc.name         AS supervisor_name,
-        sc.email        AS supervisor_email,
-        sc.phone_number AS supervisor_phone
-      FROM volunteer v
-      JOIN internal_contact ic  ON ic.internal_id = v.internal_id
-      JOIN contact c            ON c.email = ic.email
-      JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
-      JOIN contact sc           ON sc.email = sic.email
-      WHERE v.internal_id = ?`, [id])
-
-	// a shift counts as "completed" once its end time has passed
-	const [[stats]] = await p.query(`
-      SELECT
-        SUM(CASE
-          WHEN TIMESTAMP(date, end_timestamp) <= NOW()
-           AND YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
-          THEN TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp)) END) / 3600 AS hours_this_month,
-        SUM(date = CURDATE()) AS shifts_today,
-        SUM(TIMESTAMP(date, end_timestamp) <= NOW()) AS shifts_completed
-      FROM scheduled_for
-      WHERE v_id = ?`, [id])
-
-	// shifts that haven't ended yet, with each shift's manager
-	const [upcomingShifts] = await p.query(`
-      SELECT
-        sf.task_name AS role,
-        DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
-        TIME_FORMAT(sf.start_timestamp, '%H:%i') AS start_time,
-        TIME_FORMAT(sf.end_timestamp, '%H:%i') AS end_time,
-        sf.location,
-        mc.name AS manager
-      FROM scheduled_for sf
-      JOIN volunteer_shift vs
-        ON vs.task_name = sf.task_name
-       AND vs.date = sf.date
-       AND vs.start_timestamp = sf.start_timestamp
-       AND vs.end_timestamp = sf.end_timestamp
-       AND vs.location = sf.location
-      LEFT JOIN internal_contact mic ON mic.internal_id = vs.manager_id
-      LEFT JOIN contact mc           ON mc.email = mic.email
-      WHERE sf.v_id = ?
-        AND TIMESTAMP(sf.date, sf.end_timestamp) > NOW()
-      ORDER BY sf.date, sf.start_timestamp
-      LIMIT 10`, [id])
-
-	return res.json({
-	    name: me.name,
-	    totalHours: me.hours_worked,
-	    hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
-	    shiftsToday: Number(stats.shifts_today) || 0,
-	    shiftsCompleted: Number(stats.shifts_completed) || 0,
-	    nextShift: upcomingShifts[0] || null,
-	    upcomingShifts,
-	    supervisor: {
-		name: me.supervisor_name,
-		email: me.supervisor_email,
-		phone: me.supervisor_phone,
-	    },
-	})
-});
-
-// contacts 
+// ========================= contacts ===========================
 // get all contacts
 app.get("/contacts", (req, res) => {
     const q = `
@@ -607,7 +609,7 @@ app.delete("/external-contacts/:id", async (req, res) => {
         return res.json({message: "Contact deleted", externalId})
 });
 
-// volunteers 
+// ========================= volunteer ===========================
 // read/get staff 
 app.get("/staff", (req, res) => {
     const q = `
@@ -799,7 +801,7 @@ app.delete("/volunteer/:id", async (req, res) => {
     return res.json({ message: "Volunteer deleted", internal_id: id })
 });
 
-// email 
+// ========================= email ===========================
 // read/get all possible email recipients, categorizing with each mass group 
 app.get('/email/recipients', (req, res) => {
     const q = `
@@ -883,7 +885,7 @@ app.post('/email/send', async (req, res) => {
     })
 });
 
-// inventory 
+// ========================= inventory ===========================
 // display inventory
 app.get("/inventory", (req,res)=>{
     const q = `
