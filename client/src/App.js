@@ -39,7 +39,6 @@ import AddRecipe from "./pages/recipes/AddRecipe";
 // Volunteer
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
 import VolunteerHome from "./pages/volunteer/VolunteerHome";
-import VolunteerHours from "./pages/volunteer/Hours";
 import VolunteerSignup from "./pages/volunteer/VolunteerSignUp";
 
 // Admin
@@ -146,7 +145,6 @@ function App() {
             >
             <Route index element={<VolunteerHome />} />
             <Route path="calendar" element={<VolunteerCalendar />} />
-	    <Route path="hours" element={<VolunteerHours />} />
             </Route>
 
         {/* if invalid, redirect to not found page */}

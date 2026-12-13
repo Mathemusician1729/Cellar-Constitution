@@ -15,6 +15,21 @@ const API = 'http://localhost:8080'
 // variable to store features for an empty shift
 const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: '', manager: ''}
 const locations = ['Main Warehouse', 'Front Desk', 'Community Kitchen', 'Delivery Van'] // placeholder locations
+const toEvent = (shift) => ({ // backend to frontend shifts
+    id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
+    title: shift.role,
+    start: `${shift.date}T${shift.start_time}:00`,
+    end: `${shift.date}T${shift.end_time}:00`,
+    extendedProps: {
+        date: shift.date,
+        location: shift.location,
+        manager: shift.manager || '-',
+        manager_id: shift.manager_id,
+        volunteers: (shift.volunteers || []).map((v) => v.name),
+        start: shift.start_time,
+        end: shift.end_time,
+    },
+})
 
 const Calendar = () => {
     // use states
@@ -26,6 +41,13 @@ const Calendar = () => {
     const [selectShift, setSelectShift] = useState(null)
     const [staff, setStaff] = useState([])
     const [volunteers, setVolunteers] = useState([])
+    const [editingShift, setEditingShift] = useState(null) 
+
+    // load shifts from backend 
+    const loadShifts = async () => {
+        const res = await axios.get(`${API}/shifts`)
+        setEvents(res.data.map(toEvent))
+    }
 
     useEffect(() => {
         const loadCalendar = async () => {
@@ -38,19 +60,7 @@ const Calendar = () => {
 
                 setStaff(staffResponse.data)
                 setVolunteers(volunteerResponse.data)
-                setEvents(shiftResponse.data.map((shift) => ({
-                    id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
-                    title: shift.role,
-                    start: `${shift.date}T${shift.start_time}:00`,
-                    end: `${shift.date}T${shift.end_time}:00`,
-                    extendedProps: {
-                        location: shift.location,
-                        manager: shift.manager || '-',
-                        volunteers: (shift.volunteers || []).map((v) => v.name),
-                        start: shift.start_time,
-                        end: shift.end_time,
-                    },
-                })))
+                setEvents(shiftResponse.data.map(toEvent))
             } catch (err) {
                 console.error('Could not load calendar shifts:', err)
             }
@@ -72,16 +82,16 @@ const Calendar = () => {
 
     // handles opening the calendar block to view more shift details
     const handleEventClick = (info) => {
-        const date = info.event.start
-        const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+        const p = info.event.extendedProps
         setSelectShift({
             role: info.event.title,
-            date: dateKey,
-            start: info.event.extendedProps.start,
-            end: info.event.extendedProps.end,
-            location: info.event.extendedProps.location,
-            manager: info.event.extendedProps.manager,
-            volunteers: info.event.extendedProps.volunteers,
+            date: p.date,
+            start: p.start,
+            end: p.end,
+            location: p.location,
+            manager: p.manager,
+            manager_id: p.manager_id,
+            volunteers: p.volunteers,
         })
     }
 
@@ -89,6 +99,51 @@ const Calendar = () => {
     const closeAddShift = () => {
         setShowShift(false)
         setAddShift(emptyShift)
+    }
+
+    // fill the form with the selected shift and open it in edit mode
+    const startEdit = () => {
+        setAddShift({
+            date: selectShift.date,
+            start_time: selectShift.start,
+            end_time: selectShift.end,
+            location: selectShift.location,
+            role: selectShift.role,
+            manager: selectShift.manager_id ? String(selectShift.manager_id) : '',
+            volunteers: selectShift.volunteers.join(', '),
+        })
+
+        setEditingShift({
+            role: selectShift.role,
+            date: selectShift.date,
+            start_time: selectShift.start,
+            end_time: selectShift.end,
+            location: selectShift.location,
+        })
+
+        setSelectShift(null)
+        setShowShift(true)
+    }
+
+    // delete shift
+    const handleDelete = async () => {
+        if (!window.confirm(`Delete ${selectShift.role} shift @ ${selectShift.date} from ${selectShift.start} - ${selectShift.end}?`)) return
+        try {
+            await axios.delete(`${API}/shifts`, {
+                data: {
+                    role: selectShift.role,
+                    date: selectShift.date,
+                    start_time: selectShift.start,
+                    end_time: selectShift.end,
+                    location: selectShift.location,
+                },
+            })
+            setSelectShift(null)
+            await loadShifts()
+        } catch (err) {
+            console.error('Could not delete shift:', err)
+            alert(err.response?.data?.error || 'Could not delete shift')
+        }
     }
 
     // handles adding a shift to the calendar
@@ -127,7 +182,7 @@ const Calendar = () => {
         }
 
         try {
-            await axios.post(`${API}/shifts`, {
+            const payload = {
                 role: addShift.role,
                 date: addShift.date,
                 start_time: addShift.start_time,
@@ -135,26 +190,19 @@ const Calendar = () => {
                 location: addShift.location,
                 manager_id: addShift.manager ? Number(addShift.manager) : null,
                 volunteer_ids: volunteerIds,
-            })
+            }
 
-            const response = await axios.get(`${API}/shifts`)
-            setEvents(response.data.map((shift) => ({
-                id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
-                title: shift.role,
-                start: `${shift.date}T${shift.start_time}:00`,
-                end: `${shift.date}T${shift.end_time}:00`,
-                extendedProps: {
-                    location: shift.location,
-                    manager: shift.manager || '-',
-                    volunteers: (shift.volunteers || []).map((v) => v.name),
-                    start: shift.start_time,
-                    end: shift.end_time,
-                },
-            })))
+            if (editingShift) {
+                await axios.put(`${API}/shifts`, { ...payload, original: editingShift })
+            } else {
+                await axios.post(`${API}/shifts`, payload)
+            }
+
+            await loadShifts()
             closeAddShift()
         } catch (err) {
-            console.error('Could not add shift:', err)
-            alert(err.response?.data?.error || 'Could not add shift')
+            console.error('Could not save shift:', err)
+            alert(err.response?.data?.error || 'Could not save shift')
         }
     }
 
@@ -189,6 +237,7 @@ const Calendar = () => {
 
             {/* Add Shift */}
             <button onClick={() => setShowShift(true)}>Add shift</button>
+            
             {showShift && (
                 <div onClick={closeAddShift}>
                     <div onClick={(e) => e.stopPropagation()}>
@@ -234,7 +283,7 @@ const Calendar = () => {
 
                             <div>
                                 <button type="button" onClick={closeAddShift}>Cancel</button>
-                                <button type="submit">Add New Shift</button>
+                                <button type="submit">{editingShift ? 'Save changes' : 'Add New Shift'}</button>
                             </div>
                         </form>
                     </div>
@@ -273,6 +322,8 @@ const Calendar = () => {
                             {selectShift.volunteers.length > 0 ? selectShift.volunteers.join(', ') : 'none yet'}
                         </p>
                         <div className="modal-buttons">
+                            <button onClick={startEdit}>Edit</button>
+                            <button onClick={handleDelete}>Delete</button>
                             <button onClick={() => setSelectShift(null)}>Close</button>
                         </div>
                     </div>

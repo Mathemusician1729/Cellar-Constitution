@@ -19,56 +19,113 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 });
 
-// dashboard 
+// staff dashboard 
 app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items for staff
     const p = db.promise()
-    try {
-        // get shifts scheduled for today
-        const [[shiftsToday]] = await p.query(
-            "SELECT COUNT(*) AS shiftCount FROM volunteer_shift WHERE date = CURDATE()"
-        )
+    // get shifts scheduled for today
+    const [[shiftsToday]] = await p.query(
+        "SELECT COUNT(*) AS shiftCount FROM volunteer_shift WHERE date = CURDATE()"
+    )
 
-        // items expiring within 7 days 
-        const [[expiring]] = await p.query(`
-            SELECT COUNT(*) AS expiryCount
-            FROM stored_food_item sf
-            JOIN stored_item si ON si.batch_id = sf.batch_id
-            WHERE si.quantity > 0
-                AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
-					  )
+    // items expiring within 7 days 
+    const [[expiring]] = await p.query(`
+        SELECT COUNT(*) AS expiryCount
+        FROM stored_food_item sf
+        JOIN stored_item si ON si.batch_id = sf.batch_id
+        WHERE si.quantity > 0
+            AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
+                    )
 
-        // total money donated this month
-        const [[money]] = await p.query(`
-            SELECT SUM(amount) AS monthTotal
-            FROM monetary_donation
-            WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
-				       )
+    // total money donated this month
+    const [[money]] = await p.query(`
+        SELECT SUM(amount) AS monthTotal
+        FROM monetary_donation
+        WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
+                    )
 
-        // item donations this month
-        const [[items]] = await p.query(`
-        SELECT COUNT(*) AS monthCount
-        FROM item_donated
-        WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`)
+    // item donations this month
+    const [[items]] = await p.query(`
+    SELECT COUNT(*) AS monthCount
+    FROM item_donated
+    WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`)
 
-        // volunteer hours total across x volunteers
-        const [[hours]] = await p.query(`
-        SELECT
-            SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
-            COUNT(DISTINCT v_id) AS volunteers
-        FROM scheduled_for
-        WHERE YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
-            AND date <= CURDATE()`
-				       )
+    // volunteer hours total across x volunteers
+    const [[hours]] = await p.query(`
+    SELECT
+        SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
+        COUNT(DISTINCT v_id) AS volunteers
+    FROM scheduled_for
+    WHERE YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
+        AND date <= CURDATE()`
+                    )
 
-        // today's shifts with how many volunteers are signed up and the supervisor name
-        const [todaysShifts] = await p.query(`
+    // today's shifts with how many volunteers are signed up and the supervisor name
+    const [todaysShifts] = await p.query(`
+    SELECT
+        vs.task_name AS role,
+        TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
+        TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
+        vs.location,
+        c.name AS manager,
+        COUNT(sf.v_id) AS volunteers
+    FROM volunteer_shift vs
+    LEFT JOIN scheduled_for sf
+        ON sf.task_name = vs.task_name
+        AND sf.date = vs.date
+        AND sf.start_timestamp = vs.start_timestamp
+        AND sf.end_timestamp = vs.end_timestamp
+        AND sf.location = vs.location
+    LEFT JOIN internal_contact ic ON ic.internal_id = vs.manager_id
+    LEFT JOIN contact c ON c.email = ic.email
+    WHERE vs.date = CURDATE()
+    GROUP BY vs.task_name, vs.date, vs.start_timestamp, vs.end_timestamp, vs.location, c.name
+    ORDER BY vs.start_timestamp`
+)
+
+    // list of items expiring soon (within the week)
+    const [expiringSoon] = await p.query(`
+    SELECT
+        si.batch_id,
+        si.item_type_name AS item,
+        si.quantity,
+        GROUP_CONCAT(DISTINCT st.storage_name ORDER BY st.storage_name SEPARATOR ', ') AS storage,
+        DATEDIFF(sf.expiration_date, CURDATE()) AS days_left
+    FROM stored_food_item sf
+    JOIN stored_item si ON si.batch_id = sf.batch_id
+    LEFT JOIN stores st ON st.batch_id = si.batch_id
+    WHERE si.quantity > 0 AND sf.expiration_date >= CURDATE()
+    GROUP BY si.batch_id, si.item_type_name, si.quantity, sf.expiration_date
+    ORDER BY sf.expiration_date`
+                    )
+
+    // return requested dashboard items as a json
+    return res.json({
+        stats: {
+            shiftsToday: shiftsToday.shiftCount,
+            expiringBatches: expiring.expiryCount,
+            donationsTotal: Number(money.monthTotal),
+            itemDonations: items.monthCount,
+            volunteerHours: Math.round(Number(hours.hours)),
+            activeVolunteers: hours.volunteers
+        },
+        todaysShifts,
+        expiringSoon
+    })
+});
+
+// get shifts from calendar
+app.get("/shifts", async (req, res) => {
+    const p = db.promise()
+    const [shifts] = await p.query(`
         SELECT
             vs.task_name AS role,
+            DATE_FORMAT(vs.date, '%Y-%m-%d') AS date,
             TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
             TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
             vs.location,
-            c.name AS manager,
-            COUNT(sf.v_id) AS volunteers
+            vs.manager_id,
+            mc.name AS manager,
+            COUNT(DISTINCT sf.v_id) AS volunteers
         FROM volunteer_shift vs
         LEFT JOIN scheduled_for sf
             ON sf.task_name = vs.task_name
@@ -76,200 +133,165 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
             AND sf.start_timestamp = vs.start_timestamp
             AND sf.end_timestamp = vs.end_timestamp
             AND sf.location = vs.location
-        LEFT JOIN internal_contact ic ON ic.internal_id = vs.manager_id
-        LEFT JOIN contact c ON c.email = ic.email
-        WHERE vs.date = CURDATE()
-        GROUP BY vs.task_name, vs.date, vs.start_timestamp, vs.end_timestamp, vs.location, c.name
-        ORDER BY vs.start_timestamp`
+        LEFT JOIN internal_contact mi ON mi.internal_id = vs.manager_id
+        LEFT JOIN contact mc ON mc.email = mi.email
+        GROUP BY
+            vs.task_name,
+            vs.date,
+            vs.start_timestamp,
+            vs.end_timestamp,
+            vs.location,
+            vs.manager_id,
+            mc.name
+        ORDER BY vs.date, vs.start_timestamp`
     )
 
-        // list of items expiring soon (within the week)
-        const [expiringSoon] = await p.query(`
+    const [volunteers] = await p.query(`
         SELECT
-            si.batch_id,
-            si.item_type_name AS item,
-            si.quantity,
-            GROUP_CONCAT(DISTINCT st.storage_name ORDER BY st.storage_name SEPARATOR ', ') AS storage,
-            DATEDIFF(sf.expiration_date, CURDATE()) AS days_left
-        FROM stored_food_item sf
-        JOIN stored_item si ON si.batch_id = sf.batch_id
-        LEFT JOIN stores st ON st.batch_id = si.batch_id
-        WHERE si.quantity > 0 AND sf.expiration_date >= CURDATE()
-        GROUP BY si.batch_id, si.item_type_name, si.quantity, sf.expiration_date
-        ORDER BY sf.expiration_date`
-					    )
+            sf.task_name AS role,
+            DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
+            TIME_FORMAT(sf.start_timestamp, '%H:%i') AS start_time,
+            TIME_FORMAT(sf.end_timestamp, '%H:%i') AS end_time,
+            sf.location,
+            sf.v_id,
+            c.name
+        FROM scheduled_for sf
+        JOIN internal_contact ic ON ic.internal_id = sf.v_id
+        JOIN contact c ON c.email = ic.email`
+    )
 
-        // return requested dashboard items as a json
-        return res.json({
-            stats: {
-                shiftsToday: shiftsToday.shiftCount,
-                expiringBatches: expiring.expiryCount,
-                donationsTotal: Number(money.monthTotal),
-                itemDonations: items.monthCount,
-                volunteerHours: Math.round(Number(hours.hours)),
-                activeVolunteers: hours.volunteers
-            },
-            todaysShifts,
-            expiringSoon
-        })
-
-
-    } catch (err) {
-        console.log("Failed to get dashboard summary:", err)
-        return res.status(500).json({ error: "Failed to load dashboard", sqlMessage: err?.sqlMessage })
-    }
+    const result = shifts.map((shift) => ({
+        ...shift,
+        volunteers: volunteers
+            .filter((v) =>
+                v.role === shift.role &&
+                v.date === shift.date &&
+                v.start_time === shift.start_time &&
+                v.end_time === shift.end_time &&
+                v.location === shift.location
+            )
+            .map((v) => ({ id: v.v_id, name: v.name })),
+    }))
+    return res.json(result)
 });
-
-// get shifts from calendar
-app.get("/shifts", async (req, res) => {
-    const p = db.promise()
-    try {
-        const [shifts] = await p.query(`
-            SELECT
-                vs.task_name AS role,
-                DATE_FORMAT(vs.date, '%Y-%m-%d') AS date,
-                TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
-                TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
-                vs.location,
-                vs.manager_id,
-                mc.name AS manager,
-                COUNT(DISTINCT sf.v_id) AS volunteers
-            FROM volunteer_shift vs
-            LEFT JOIN scheduled_for sf
-                ON sf.task_name = vs.task_name
-                AND sf.date = vs.date
-                AND sf.start_timestamp = vs.start_timestamp
-                AND sf.end_timestamp = vs.end_timestamp
-                AND sf.location = vs.location
-            LEFT JOIN internal_contact mi ON mi.internal_id = vs.manager_id
-            LEFT JOIN contact mc ON mc.email = mi.email
-            GROUP BY
-                vs.task_name,
-                vs.date,
-                vs.start_timestamp,
-                vs.end_timestamp,
-                vs.location,
-                vs.manager_id,
-                mc.name
-            ORDER BY vs.date, vs.start_timestamp`
-        )
-
-        const [volunteers] = await p.query(`
-            SELECT
-                sf.task_name AS role,
-                DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
-                TIME_FORMAT(sf.start_timestamp, '%H:%i') AS start_time,
-                TIME_FORMAT(sf.end_timestamp, '%H:%i') AS end_time,
-                sf.location,
-                sf.v_id,
-                c.name
-            FROM scheduled_for sf
-            JOIN internal_contact ic ON ic.internal_id = sf.v_id
-            JOIN contact c ON c.email = ic.email`
-        )
-
-        const result = shifts.map((shift) => ({
-            ...shift,
-            volunteers: volunteers
-                .filter((v) =>
-                    v.role === shift.role &&
-                    v.date === shift.date &&
-                    v.start_time === shift.start_time &&
-                    v.end_time === shift.end_time &&
-                    v.location === shift.location
-                )
-                .map((v) => ({ id: v.v_id, name: v.name })),
-        }))
-
-        return res.json(result)
-    } catch (err) {
-        console.error("Error loading shifts:", err)
-        return res.status(500).json({ error: "Failed to load shifts", sqlMessage: err?.sqlMessage })
-    }
-})
 
 // add a shift, assign volunteers
 app.post("/shifts", async (req, res) => {
     const {role, date, start_time, end_time, location, manager_id, volunteer_ids} = req.body
-    if (!role?.trim() || !date || !start_time || !end_time || !location?.trim()) {
-        return res.status(400).json({ error: "Role, date, times, and location are required" })
-    }
-    if (end_time <= start_time) {
-        return res.status(400).json({ error: "End time cannot be before start time" })
-    }
-
     const p = db.promise()
-    try {
-        await p.beginTransaction()
+    await p.beginTransaction()
+    await p.query(
+        "INSERT INTO volunteer_task (task_name) VALUES (?)",
+        [role.trim()]
+    )
 
-        await p.query(
-            "INSERT INTO volunteer_task (task_name) VALUES (?)",
-            [role.trim()]
+    if (manager_id) {
+        const [[manager]] = await p.query(
+            "SELECT internal_id FROM staff WHERE internal_id = ?",
+            [Number(manager_id)]
         )
+        if (!manager) {
+            await p.rollback()
+            return res.status(400).json({ error: "Manager must be a staff member" })
+        }
+    }
 
-        if (manager_id) {
-            const [[manager]] = await p.query(
-                "SELECT internal_id FROM staff WHERE internal_id = ?",
-                [Number(manager_id)]
-            )
-            if (!manager) {
-                await p.rollback()
-                return res.status(400).json({ error: "Manager must be a staff member" })
-            }
+    await p.query(`
+        INSERT INTO volunteer_shift
+            (task_name, manager_id, date, start_timestamp, end_timestamp, location)
+        VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+            role,
+            manager_id,
+            date,
+            start_time,
+            end_time,
+            location,
+        ]
+    )
+
+    const ids = [...new Set((Array.isArray(volunteer_ids) ? volunteer_ids : [])
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0))]
+
+    for (const volunteerId of ids) {
+        const [[volunteer]] = await p.query(
+            "SELECT internal_id FROM volunteer WHERE internal_id = ?",
+            [volunteerId]
+        )
+        if (!volunteer) {
+            await p.rollback()
+            return res.status(400).json({ error: `Volunteer ${volunteerId} does not exist` })
         }
 
         await p.query(`
-            INSERT INTO volunteer_shift
-                (task_name, manager_id, date, start_timestamp, end_timestamp, location)
+            INSERT INTO scheduled_for
+                (v_id, task_name, date, start_timestamp, end_timestamp, location)
             VALUES (?, ?, ?, ?, ?, ?)`,
-            [
-                role.trim(),
-                manager_id ? Number(manager_id) : null,
-                date,
-                start_time,
-                end_time,
-                location.trim(),
-            ]
+            [volunteerId, role, date, start_time, end_time, location]
         )
-
-        const ids = [...new Set((Array.isArray(volunteer_ids) ? volunteer_ids : [])
-            .map(Number)
-            .filter((id) => Number.isInteger(id) && id > 0))]
-
-        for (const volunteerId of ids) {
-            const [[volunteer]] = await p.query(
-                "SELECT internal_id FROM volunteer WHERE internal_id = ?",
-                [volunteerId]
-            )
-            if (!volunteer) {
-                await p.rollback()
-                return res.status(400).json({ error: `Volunteer ${volunteerId} does not exist` })
-            }
-
-            await p.query(`
-                INSERT INTO scheduled_for
-                    (v_id, task_name, date, start_timestamp, end_timestamp, location)
-                VALUES (?, ?, ?, ?, ?, ?)`,
-                [volunteerId, role.trim(), date, start_time, end_time, location.trim()]
-            )
-        }
-
-        await p.commit()
-        return res.status(201).json({ message: "Shift added" })
-    } catch (err) {
-        await p.rollback()
-        if (err.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({ error: "Shift already exists" })
-        }
-        console.error("Error adding shift:", err)
-        return res.status(500).json({ error: "Failed to add shift", sqlMessage: err?.sqlMessage })
     }
+    await p.commit()
+    return res.status(201).json({ message: "Shift added" })
+});
+
+// update shift
+app.put("/shifts", async(req, res) => {
+    const {original, role, date, start_time, end_time, location, manager_id, volunteer_ids} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    // update task name
+    await p.query("INSERT IGNORE INTO volunteer_task (task_name) VALUES (?)", [role])
+
+    // update volunteer shift table
+    const [result] = await p.query(`
+        UPDATE volunteer_shift
+        SET task_name = ?, manager_id = ?, date = ?, start_timestamp = ?, end_timestamp = ?, location = ?
+        WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`, 
+    [
+        role, manager_id, date, start_time, end_time, location, 
+        original.role, original.date, original.start_time, original.end_time, original.location,
+    ]
+    )
+
+    // replace volunteer list with updated volunteers
+    // delete old
+    await p.query(`
+        DELETE FROM scheduled_for
+        WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`,
+    [role, date, start_time, end_time, location]
+    )
+
+    // insert new
+    const ids = [...new Set((volunteer_ids || []).map(Number).filter((id) => id > 0))]
+        for (const id of ids) {
+            await p.query(
+                `INSERT INTO scheduled_for (v_id, task_name, date, start_timestamp, end_timestamp, location)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [id, role.trim(), date, start_time, end_time, location.trim()]
+            )
+        }
+    
+    await p.commit()
+    return res.json({ message: "Shift updated" })
+});
+
+// delete shift
+app.delete("/shifts", async(req, res) => {
+    const {role, date, start_time, end_time, location} = req.body
+    const p = db.promise()
+    const [result] = await p.query(
+        `DELETE FROM volunteer_shift
+        WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`,
+        [role, date, start_time, end_time, location]
+    )
+    return res.json({message: 'Shift Deleted'})
 });
 
 // volunteer dashboard
 app.get("/dashboard/volunteer/:id", async (req, res) => {
     const p = db.promise()
-    try {
 	const identifier = req.params.id
 	let id
 
@@ -304,8 +326,6 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
       JOIN contact sc           ON sc.email = sic.email
       WHERE v.internal_id = ?`, [id])
-
-	if (!me) return res.status(404).json({ error: "Volunteer not found" })
 
 	// a shift counts as "completed" once its end time has passed
 	const [[stats]] = await p.query(`
@@ -356,10 +376,6 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
 		phone: me.supervisor_phone,
 	    },
 	})
-    } catch (err) {
-	console.error("Error loading volunteer dashboard:", err)
-	return res.status(500).json({ error: "Failed to load dashboard", sqlMessage: err?.sqlMessage })
-    }
 });
 
 // contacts 
@@ -404,14 +420,7 @@ app.get("/external-contacts", (req,res)=>{
 // insert contact
 app.post("/external-contacts", async (req, res) => {
     const {type, email, phone_number, name, address, email_opt_out, household_size} = req.body;
-    if (!['Donor', 'Supplier', 'Household', 'Organization'].includes(type)) {
-	return res.status(400).json({error: "Choose a valid contact type"})
-    }
-    if (type === 'Household' && (!Number.isInteger(Number(household_size)) || Number(household_size) < 1)) {
-	return res.status(400).json({error: "Household size must be a positive whole number"})
-    }
     const p = db.promise(); // create a promise-based connection to use await 
-    try {
 	await p.beginTransaction();
 
 	// insert into contact first
@@ -460,52 +469,32 @@ app.post("/external-contacts", async (req, res) => {
 	    externalId,
 	    type,
 	});
-
-    } catch (err) {
-	await p.rollback(); // roll back all inserts if any query fails
-	console.error("Error adding contact:", err);
-	return res.status(500).json({
-	    error: "Failed to add contact",
-	    code: err?.code,
-	    sqlMessage: err?.sqlMessage,
-	});
-    }
 });
 
 // update contact
 app.put("/external-contacts/:id", async (req, res) => {
     const { name, phone_number, address, email_opt_out } = req.body
     const p = db.promise()
-    try {
-        await p.beginTransaction()
-        await p.query(
-            "UPDATE external_contact SET name = ?, phone_number = ?, address = ? WHERE external_id = ?",
-            [name, phone_number || null, address || null, req.params.id]
-        )
-        await p.query(
-            `UPDATE contact c
-             JOIN external_contact ec ON ec.email = c.email
-             SET c.name = ?, c.phone_number = ?, c.address = ?, c.email_opt_out = ?
-             WHERE ec.external_id = ?`,
-            [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
-        )
-        await p.commit()
-        return res.json({message: 'Contact Updated'})
-    } catch (err) {
-        await p.rollback()
-        return res.status(500).json(err)
-    }
+    await p.beginTransaction()
+    await p.query(
+        "UPDATE external_contact SET name = ?, phone_number = ?, address = ? WHERE external_id = ?",
+        [name, phone_number || null, address || null, req.params.id]
+    )
+    await p.query(
+        `UPDATE contact c
+            JOIN external_contact ec ON ec.email = c.email
+            SET c.name = ?, c.phone_number = ?, c.address = ?, c.email_opt_out = ?
+            WHERE ec.external_id = ?`,
+        [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
+    )
+    await p.commit()
+    return res.json({message: 'Contact Updated'})
 });
 
 // delete contact
 app.delete("/external-contacts/:id", async (req, res) => {
     const externalId = Number(req.params.id)
-    if (!Number.isInteger(externalId) || externalId < 1) {
-        return res.status(400).json({error: "Invalid contact ID"})
-    }
-
     const p = db.promise()
-    try {
         await p.beginTransaction()
         const [contacts] = await p.query(
             "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
@@ -532,24 +521,8 @@ app.delete("/external-contacts/:id", async (req, res) => {
                 [email, email, email]
             )
         }
-
         await p.commit()
         return res.json({message: "Contact deleted", externalId})
-    } catch (err) {
-        await p.rollback()
-        if (err?.code === "ER_ROW_IS_REFERENCED_2") {
-            return res.status(409).json({
-                error: "Cannot delete, other keys referenced",
-                code: err.code,
-            })
-        }
-        console.error("Error deleting contact:", err)
-        return res.status(500).json({
-            error: "Failed to delete contact",
-            code: err?.code,
-            sqlMessage: err?.sqlMessage,
-        })
-    }
 });
 
 // volunteers 
@@ -594,75 +567,58 @@ app.get("/volunteer", (req, res) => {
 // add/signup volunteer to database
 app.post("/volunteer", async (req, res) => {
     const { name, email, phone_number, address, supervisor_id } = req.body
-    if (!name?.trim() || !email?.trim()) {
-        return res.status(400).json({ error: "Name and Email are required" })
-    }
-
     const p = db.promise()
-    try {
-        await p.beginTransaction()
+    await p.beginTransaction()
 
-        // checks if there is a current supervisor already assigned to the volunteer
-        let assignedSupervisorId
-        if (supervisor_id) {
-            const [[staffMember]] = await p.query(
-                "SELECT internal_id FROM staff WHERE internal_id = ?",
-                [Number(supervisor_id)]
-            )
-            if (!staffMember) {
-                await p.rollback()
-                return res.status(400).json({ error: "Supervisor must be a staff member" })
-            }
-            assignedSupervisorId = staffMember.internal_id
-        } else { // if not (i.e. signup for the first time) then it auto assigns the supervisor with the least number of volunteers
-            // this is editable in staff
-            const [[supervisorLeastVolunteers]] = await p.query(`
-                SELECT s.internal_id
-                FROM staff s
-                LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
-                GROUP BY s.internal_id
-                ORDER BY COUNT(v.internal_id), s.internal_id
-                LIMIT 1`)
-
-            if (!supervisorLeastVolunteers) {
-                await p.rollback()
-                return res.status(400).json({ error: "No staff members are available to supervise volunteers" })
-            }
-            assignedSupervisorId = supervisorLeastVolunteers.internal_id
-        }
-
-        // insert into contact first
-        await p.query(
-            "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, 0)",
-            [email.trim(), phone_number || null, name.trim(), address || null]
+    // checks if there is a current supervisor already assigned to the volunteer
+    let assignedSupervisorId
+    if (supervisor_id) {
+        const [[staffMember]] = await p.query(
+            "SELECT internal_id FROM staff WHERE internal_id = ?",
+            [Number(supervisor_id)]
         )
-
-        // then insert as internal contact
-        const [result] = await p.query(
-            "INSERT INTO internal_contact (email) VALUES (?)",
-            [email.trim()]
-        )
-        const internalId = result.insertId // get internal id
-
-        // then insert into volunteer, new volunteers start at 0 hours
-        await p.query(
-            "INSERT INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)",
-            [internalId, assignedSupervisorId]
-        )
-        await p.commit()
-        return res.status(201).json({ message: "Volunteer added", internal_id: internalId })
-
-    } catch (err) {
-        await p.rollback()
-        if (err.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({ error: "Someone with that email already exists" })
-        }
-        if (err.code === "ER_NO_REFERENCED_ROW_2") {
+        if (!staffMember) {
+            await p.rollback()
             return res.status(400).json({ error: "Supervisor must be a staff member" })
         }
-        console.error("Error adding volunteer:", err)
-        return res.status(500).json({ error: "Failed to add volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+        assignedSupervisorId = staffMember.internal_id
+    } else { // if not (i.e. signup for the first time) then it auto assigns the supervisor with the least number of volunteers
+        // this is editable in staff
+        const [[supervisorLeastVolunteers]] = await p.query(`
+            SELECT s.internal_id
+            FROM staff s
+            LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
+            GROUP BY s.internal_id
+            ORDER BY COUNT(v.internal_id), s.internal_id
+            LIMIT 1`)
+
+        if (!supervisorLeastVolunteers) {
+            await p.rollback()
+            return res.status(400).json({ error: "No staff members are available to supervise volunteers" })
+        }
+        assignedSupervisorId = supervisorLeastVolunteers.internal_id
     }
+
+    // insert into contact first
+    await p.query(
+        "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, 0)",
+        [email, phone_number || null, name, address || null]
+    )
+
+    // then insert as internal contact
+    const [result] = await p.query(
+        "INSERT INTO internal_contact (email) VALUES (?)",
+        [email]
+    )
+    const internalId = result.insertId // get internal id
+
+    // then insert into volunteer, new volunteers start at 0 hours
+    await p.query(
+        "INSERT INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)",
+        [internalId, assignedSupervisorId]
+    )
+    await p.commit()
+    return res.status(201).json({ message: "Volunteer added", internal_id: internalId })
 });
 
 // update volunteer  
@@ -671,94 +627,66 @@ app.put("/volunteer/:id", async (req, res) => {
     const { name, phone_number, address, supervisor_id, hours_worked } = req.body
     const hours = Number(hours_worked)
 
-    if (!name?.trim()) return res.status(400).json({ error: "Name is required" })
-    if (!supervisor_id) return res.status(400).json({ error: "Choose a supervisor" })
-    if (!Number.isInteger(hours) || hours < 0) {
-        return res.status(400).json({ error: "Hours must be a whole number, 0 or more" })
-    }
-
     const p = db.promise()
-    try {
-        await p.beginTransaction()
+    await p.beginTransaction()
 
-        const [rows] = await p.query("SELECT internal_id FROM volunteer WHERE internal_id = ?", [id])
-        if (!rows.length) {
-            await p.rollback()
-            return res.status(404).json({ error: "Volunteer not found" })
-        }
-
-        await p.query(
-            `UPDATE contact c
-             JOIN internal_contact ic ON ic.email = c.email
-             SET c.name = ?, c.phone_number = ?, c.address = ?
-             WHERE ic.internal_id = ?`,
-            [name.trim(), phone_number || null, address || null, id]
-        )
-        await p.query(
-            "UPDATE volunteer SET hours_worked = ?, supervisor_id = ? WHERE internal_id = ?",
-            [hours, Number(supervisor_id), id]
-        )
-
-        await p.commit()
-        return res.json({ message: "Volunteer updated" })
-    } catch (err) {
+    const [rows] = await p.query("SELECT internal_id FROM volunteer WHERE internal_id = ?", [id])
+    if (!rows.length) {
         await p.rollback()
-        if (err.code === "ER_NO_REFERENCED_ROW_2") {
-            return res.status(400).json({ error: "Supervisor must be a staff member" })
-        }
-        console.error("Error updating volunteer:", err)
-        return res.status(500).json({ error: "Failed to update volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+        return res.status(404).json({ error: "Volunteer not found" })
     }
+
+    await p.query(
+        `UPDATE contact c
+            JOIN internal_contact ic ON ic.email = c.email
+            SET c.name = ?, c.phone_number = ?, c.address = ?
+            WHERE ic.internal_id = ?`,
+        [name, phone_number || null, address || null, id]
+    )
+    await p.query(
+        "UPDATE volunteer SET hours_worked = ?, supervisor_id = ? WHERE internal_id = ?",
+        [hours, Number(supervisor_id), id]
+    )
+
+    await p.commit()
+    return res.json({ message: "Volunteer updated" })
 });
 
 // delete volunteer
 app.delete("/volunteer/:id", async (req, res) => {
     const id = Number(req.params.id)
-    if (!Number.isInteger(id) || id < 1) {
-        return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
-
     const p = db.promise()
-    try {
-        await p.beginTransaction()
+    await p.beginTransaction()
 
-        const [rows] = await p.query(
-            `SELECT ic.email
-             FROM volunteer v
-             JOIN internal_contact ic ON ic.internal_id = v.internal_id
-             WHERE v.internal_id = ? FOR UPDATE`,
-            [id]
-        )
-        if (!rows.length) {
-            await p.rollback()
-            return res.status(404).json({ error: "Volunteer not found" })
-        }
-        const { email } = rows[0]
-
-        // scheduled_for has no foreign key to volunteer, so clean it up by hand
-        await p.query("DELETE FROM scheduled_for WHERE v_id = ?", [id])
-        await p.query("DELETE FROM volunteer WHERE internal_id = ?", [id])
-        await p.query("DELETE FROM internal_contact WHERE internal_id = ?", [id])
-
-        // remove the contact row only if nothing else uses that email
-        await p.query(
-            `DELETE FROM contact
-             WHERE email = ?
-               AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
-               AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
-            [email, email, email]
-        )
-
-        await p.commit()
-        return res.json({ message: "Volunteer deleted", internal_id: id })
-    } catch (err) {
+    const [rows] = await p.query(
+        `SELECT ic.email
+            FROM volunteer v
+            JOIN internal_contact ic ON ic.internal_id = v.internal_id
+            WHERE v.internal_id = ? FOR UPDATE`,
+        [id]
+    )
+    if (!rows.length) {
         await p.rollback()
-        if (err.code === "ER_ROW_IS_REFERENCED_2") {
-            return res.status(409).json({ error: "Cannot delete: this person is still linked to other records (for example an organization contact or a shift they manage)" })
-        }
-        console.error("Error deleting volunteer:", err)
-        return res.status(500).json({ error: "Failed to delete volunteer", code: err?.code, sqlMessage: err?.sqlMessage })
+        return res.status(404).json({ error: "Volunteer not found" })
     }
+    const { email } = rows[0]
+
+    // scheduled_for has no foreign key to volunteer, so clean it up by hand
+    await p.query("DELETE FROM scheduled_for WHERE v_id = ?", [id])
+    await p.query("DELETE FROM volunteer WHERE internal_id = ?", [id])
+    await p.query("DELETE FROM internal_contact WHERE internal_id = ?", [id])
+
+    // remove the contact row only if nothing else uses that email
+    await p.query(
+        `DELETE FROM contact
+            WHERE email = ?
+            AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+            AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+        [email, email, email]
+    )
+
+    await p.commit()
+    return res.json({ message: "Volunteer deleted", internal_id: id })
 });
 
 // email 
@@ -813,41 +741,36 @@ const getTransporter = async () => {
 // send email 
 app.post('/email/send', async (req, res) => {
     const {subject, message, recipients} = req.body
-    if (!subject?.trim() || !message?.trim()) {
+    if (!subject || !message) {
         return res.status(400).json({ error: "Subject & message are required" })
     }
     if (!Array.isArray(recipients) || recipients.length === 0) {
         return res.status(400).json({ error: "Choose at least one recipient" })
     }
 
-    try {
-        const [rows] = await db.promise().query(
-            "SELECT email FROM contact WHERE email IN (?) AND email_opt_out = 0",
-            [recipients]
-        )
-        const emails = rows.map((r) => r.email)
-        if (emails.length === 0) {
-            return res.status(400).json({ error: "None of the selected recipients can be emailed" })
-        }
-
-        const t = await getTransporter()
-        const info = await t.sendMail({
-            from: '"Cellar Constitution" <no-reply@cellarconstitution.com>',
-            to: "no-reply@cellarconstitution.com",
-            bcc: emails,     
-            subject: subject.trim(),
-            text: message,
-        })
-
-        return res.json({
-            message: `Email sent to ${emails.length} recipient(s)`,
-            sent: emails.length,
-            previewUrl: nodemailer.getTestMessageUrl(info), // link to view the test email
-        })
-    } catch (err) {
-        console.error("Error sending email:", err)
-        return res.status(500).json({ error: "Failed to send email", detail: err.message })
+    const [rows] = await db.promise().query(
+        "SELECT email FROM contact WHERE email IN (?) AND email_opt_out = 0",
+        [recipients]
+    )
+    const emails = rows.map((r) => r.email)
+    if (emails.length === 0) {
+        return res.status(400).json({ error: "None of the selected recipients can be emailed" })
     }
+
+    const t = await getTransporter()
+    const info = await t.sendMail({
+        from: '"Cellar Constitution" <no-reply@cellarconstitution.com>',
+        to: "no-reply@cellarconstitution.com",
+        bcc: emails,     
+        subject: subject.trim(),
+        text: message,
+    })
+
+    return res.json({
+        message: `Email sent to ${emails.length} recipient(s)`,
+        sent: emails.length,
+        previewUrl: nodemailer.getTestMessageUrl(info), // link to view the test email
+    })
 });
 
 // inventory 
@@ -1412,16 +1335,6 @@ app.post("/DeductionLog", (req,res)=>{
     return res.json("Deduction successfully logged.")
     })
 })
-
-// display admin calendar
-// add volunteer shift
-// edit volunteer shift
-// remove volunteer shift
-
-// display volunteer tasks
-// add volunteer task
-// edit volunteer task
-// remove volunteer task
 
 app.listen(8080, ()=>{
     console.log("Connected to backend")

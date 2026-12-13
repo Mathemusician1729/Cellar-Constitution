@@ -63,6 +63,8 @@ CREATE TABLE scheduled_for (
     location VARCHAR(50) NOT NULL,
     PRIMARY KEY (v_id, task_name, date, start_timestamp, end_timestamp, location),
     FOREIGN KEY (task_name, date, start_timestamp, end_timestamp, location) REFERENCES volunteer_shift(task_name, date, start_timestamp, end_timestamp, location)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
 );
 
 CREATE TABLE external_contact (

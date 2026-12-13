@@ -134,7 +134,15 @@ The Volunteer Homepage Dashboard includes a general summary of upcoming shifts f
 The dashboard also displays the contact information (email, phone) for their supervisor.
 
 ### Shifts
-Volunteers can view all upcoming shifts 
+Volunteers can view all upcoming shifts using the Calendar feature found in the `Shift Calendar` sidebar. 
+
+A calendar view will be displayed, and if a shift is scheduled, will be shown on the date slot it occurs over the time duration, and will display the shift's task and duration that day. 
+
+Clicking on a scheduled shift will give more information about that shift, including date and time it occurs, location, supervisor/manager, and all volunteers assigned to this shift. Click on `Close` to go back to the main calendar view. 
+
+You can go to the previous or next week by clicking on the arrow buttons. You can also change calendar view by clicking on `Month`, `Week` or `Day` view. 
+
+To search and go to a specific date, click on the `Go to Date:` search bar and select the date you want to view. Click `Go` and the calendar will display the Month/Week/Day view during when that date occurs. You can also switch back to the current date by clicking on `Today`.
 
 ### Inventory
 ### Logs
@@ -148,7 +156,17 @@ You can edit your personal information such as name and contact information (ema
 The Staff Homepage Dashboard includes a brief general summary of scheduled shifts happening during that day (including date/time, roles, shift supervisor, and available volunteers), a list of all items expected to expire within the week, as well as a few KPI cards displaying number of shifts occurring during the day, number of batches expiring within the next 7 days, total donations made during this month, and total number of volunteer hours during the month.
 
 ### Calendar
-Staff can view 
+Staff can view, manage, and schedule all upcoming shifts using the Calendar feature found in the `Calendar` sidebar. 
+
+A calendar view will be displayed, and if a shift is scheduled, will be shown on the date slot it occurs over the time duration, and will display the shift's task and duration that day. 
+
+Clicking on a scheduled shift will give more information about that shift, including date and time it occurs, location, supervisor/manager, and all volunteers assigned to this shift. Click on `Close` to go back to the main calendar view. 
+
+You can go to the previous or next week by clicking on the arrow buttons. You can also change calendar view by clicking on `Month`, `Week` or `Day` view. 
+
+To search and go to a specific date, click on the `Go to Date:` search bar and select the date you want to view. Click `Go` and the calendar will display the Month/Week/Day view during when that date occurs. You can also switch back to the current date by clicking on `Today`.
+
+To add a new shift, click on `Add Shift`. Enter the shift date, start and end time, select a location from the dropdown, task name, select a manager from the dropdown, and type in the names of all volunteers (comma separated for each volunteer) to assign them to the shift. Select `Add New Shift` to schedule this shift. 
 
 ### Volunteers
 Staff can view all registered volunteers by clicking the `Volunteers` sidebar. 
