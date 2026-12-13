@@ -85,9 +85,9 @@ const Inventory = () => {
  	      		    <td>{storedItem.item_type_name}</td>
  	     		    <td>{storedItem.quantity}</td>
 			    <td>{storedItem.unit_quantity} {storedItem.measurement_unit == null ? storedItem.item_type_name : storedItem.measurement_unit}</td>
-			    <td>{storedItem.storage_name == null ? "—" : storedItem.storage_name}</td>
+			    <td>{storedItem.storage_name === null || storedItem.storage_name === "" ? "—" : storedItem.storage_name}</td>
 			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
-			    <td>{getDietaryFlags(storedItem.item_type_name).toString()}</td>
+			    <td>{getDietaryFlags(storedItem.item_type_name).toString() === "" ? "—" : getDietaryFlags(storedItem.item_type_name).toString()}</td>
 			    <td><Link to={`/staff/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
 			    <td>{storedItem.perishable == 1 ? "yes" : "no"}</td>
 			    <td>{storedItem.expiration_date == null ? "—" : (new Date(storedItem.expiration_date)).toDateString()}</td>
@@ -109,5 +109,3 @@ const Inventory = () => {
 };
 
 export default Inventory
-
-// Display item type info

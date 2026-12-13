@@ -10,14 +10,9 @@ const EditItem = () => {
 	item_type_name:"",
 	quantity: null,
 	date_received: null,
-	expiration_date: null
+	expiration_date: null,
+	storage_name: ""
     });
-
-    // const [stores,setStores] = useState({
-    // 	storage_name: "",
-    // 	batch_id: null,
-    // 	quantity: null
-    // })
     
     const navigate = useNavigate()
     const location = useLocation()
@@ -68,6 +63,7 @@ const EditItem = () => {
 	    <p>Quantity (number of units): <input type="number" defaultValue={item.quantity} onChange={handleChange} name="quantity"/></p>	    
 	    <p>Date received: <input type="date" defaultValue={item.date_received != null ? item.date_received.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="date_received"/></p>
 	    <p>Expiration date: <input type="date" defaultValue={item.expiration_date != null ? item.expiration_date.toString().slice(0,10) : null} onChange={handleChange} onInput={handleChange} name="expiration_date"/></p>
+	    <p>Storage name: <input type="text" placeholder={item.storage_name} onChange={handleChange} name="storage_name"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

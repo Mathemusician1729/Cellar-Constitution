@@ -877,12 +877,13 @@ app.get("/inventory/:batch_id", (req, res)=>{
 
 // add stored item
 app.post("/inventory", (req, res)=>{
-    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date) VALUES (?)"
+    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date, storage_name) VALUES (?)"
     const values = [
 	req.body.item_type_name,
 	req.body.quantity,
 	req.body.date_received,
-	req.body.expiration_date
+	req.body.expiration_date,
+	req.body.storage_name == "" ? null : req.body.storage_name
     ]
 
     db.query(q,[values], (err,data)=>{
@@ -905,13 +906,14 @@ app.delete("/inventory/:batch_id", (req, res)=>{
 // edit stored item
 app.put("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
-    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ?, expiration_date = ? WHERE batch_id = ?";
+    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ?, expiration_date = ?, storage_name = ? WHERE batch_id = ?";
 
     const values=[
 	req.body.item_type_name,
 	req.body.quantity,
 	req.body.date_received == "" || req.body.date_received == null ? null : req.body.date_received.toString().slice(0,10),
-	req.body.expiration_date == "" || req.body.expiration_date == null ? null : req.body.expiration_date.toString().slice(0,10)
+	req.body.expiration_date == "" || req.body.expiration_date == null ? null : req.body.expiration_date.toString().slice(0,10),
+	req.body.storage_name == "" ? null : req.body.storage_name
     ]
 
     db.query(q,[...values,batch_id], (err,data)=>{

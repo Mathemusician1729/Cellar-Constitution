@@ -84,7 +84,7 @@ const ItemTypes = () => {
 	      		    <td>{itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}</td>
 			    <td>{(itemType.perishable == 1) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
-			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
+			    <td>{getDietaryFlags(itemType.type_name).toString() === "" ? "—" : getDietaryFlags(itemType.type_name).toString()}</td>
 			    <td><Link to={`/staff/nutrition-facts/${itemType.type_name}`}>Nutrition Facts</Link></td>
 			    <td>[used-in link here]</td>
 			    <td><button className="edit"><Link to={`/staff/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
