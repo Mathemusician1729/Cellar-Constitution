@@ -67,13 +67,12 @@ function App() {
 
 	{/* admin */}
             <Route
-	path="/admin"
-	element={
-		<ProtectedRoute allowedRoles={['admin']}>
-		<HomeLayout />
-		</ProtectedRoute>
-	}
-            >
+                path="/admin"
+                element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                    <HomeLayout />
+                    </ProtectedRoute>
+	            }>
 	    <Route index element={<h1>Admin Dashboard</h1>} />
 	    <Route path="database" element={<Database />} />
 	    <Route path="staff-accounts" element={<StaffAccounts />} />
@@ -86,7 +85,7 @@ function App() {
             <Route
 	path="/staff"
 	element={
-		<ProtectedRoute allowedRoles={['staff']}>
+		<ProtectedRoute allowedRoles={['staff', 'admin']}>
 		<HomeLayout />
 		</ProtectedRoute>
 	}
@@ -137,7 +136,6 @@ function App() {
             >
             <Route index element={<VolunteerHome />} />
             <Route path="calendar" element={<VolunteerCalendar />} />
-	    <Route path="hours" element={<VolunteerHours />} />
             <Route path="logs" element={<ViewLogs />} />
             <Route path="recipes" element={<Recipes />} />
             <Route path="account" element={<MyAccount />} />

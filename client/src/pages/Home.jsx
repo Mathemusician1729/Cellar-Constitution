@@ -63,14 +63,14 @@ const Home = () => {
         </div>
       </div>
 
-      {/* stat cards */}
-      <div className="stat-row">
+      {/* kpi cards */}
+      <div className="kpi-row">
         {cards.map((c) => (
-          <div className="card stat-card" key={c.label}>
-            <div className="stat-label">{c.label}</div>
-            <div className="stat-value">
+          <div className="card kpi-card" key={c.label}>
+            <div className="kpi-label">{c.label}</div>
+            <div className="kpi-value">
               {c.value}
-              {c.note && <span className="stat-note">{c.note}</span>}
+              {c.note && <span className="kpi-note">{c.note}</span>}
             </div>
           </div>
         ))}
@@ -84,9 +84,7 @@ const Home = () => {
             <Link to="/staff/calendar" className="panel-link">View Calendar</Link>
           </div>
 
-          {todaysShifts.length === 0 ? (
-            <p>No shifts scheduled today.</p>
-          ) : (
+          {todaysShifts.length === 0 ? (<p>No shifts scheduled today.</p>) : (
             <table className="shift-table">
               <thead>
                 <tr>
@@ -128,7 +126,7 @@ const Home = () => {
                     <strong>{daysText(item.days_left)}</strong>
                   </div>
                   <div className="expiring-detail">
-                    {item.storage || 'No storage set'} • qty: {item.quantity}
+                    {item.storage || 'No storage set'} - qty: {item.quantity}
                   </div>
                 </li>
               ))}

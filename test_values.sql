@@ -50,3 +50,7 @@ VALUES ('apple', 'calories', 100, null),
 ('peanuts', 'carbohydrates', 161, 'g'),
 ('peanuts', 'fibre', 85, 'g'),
 ('peanuts', 'fat', 492, 'g');
+
+
+-- SUPERVISORS --
+INSERT INTO 

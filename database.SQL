@@ -15,7 +15,7 @@ CREATE TABLE internal_contact (
     email VARCHAR(50),
     sha256sum VARCHAR(64),
     salt VARCHAR(32),
-    FOREIGN KEY (email) REFERENCES contact (email)
+    FOREIGN KEY (email) REFERENCES contact (email) ON UPDATE CASCADE
 );
 
 CREATE TABLE volunteer_task (
@@ -73,7 +73,7 @@ CREATE TABLE external_contact (
     phone_number VARCHAR(20),
     `name` VARCHAR(50),
     address VARCHAR(50),
-    FOREIGN KEY (email) REFERENCES contact(email)
+    FOREIGN KEY (email) REFERENCES contact(email) ON UPDATE CASCADE
 );
 
 CREATE TABLE external_org (

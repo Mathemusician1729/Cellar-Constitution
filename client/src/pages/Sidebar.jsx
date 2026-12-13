@@ -1,5 +1,5 @@
 import React from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { getRole, logout } from '../auth'
 import './Sidebar.css'
 
@@ -35,22 +35,22 @@ const bottomLinks = [
     { to: '/staff/account',      label: 'My Account', roles: ['staff'] },
     { to: '/volunteer/account', label: 'My Account', roles: ['volunteer'] },
     { to:  '/admin/account',     label: 'My Account', roles: ['admin'] },
-    { to: '/admin/staff-tools' , label: 'Staff Tools', roles: ['admin'] },
-    { to: 'volunteer', label: 'Volunteer Portal', roles: ['admin'] },
-
+    { to: '/staff' , label: 'Staff View', roles: ['admin'] },
 ]
 
 // actual sidebar function
 function Sidebar() {
     const navigate = useNavigate()
+    const location = useLocation()
     const role = getRole()
+    const sidebarRole = location.pathname.startsWith('/staff') ? 'staff' : role
 
     const handleLogout = () => {
         logout()
         navigate('/')
     }
 
-    const visible = (links) => links.filter((l) => l.roles.includes(role))
+    const visible = (links) => links.filter((l) => l.roles.includes(sidebarRole))
 
     return (
         <div className="sidebar-container">
@@ -69,6 +69,14 @@ function Sidebar() {
                     {l.label}
                 </NavLink>
             ))}
+
+            {/* navigate to staff view for administrators */}
+            {role === 'admin' && location.pathname.startsWith('/staff') && (
+                <NavLink to="/admin" className="nav-option">
+                    Back to Admin
+                </NavLink>
+            )}
+
             <button className="btn btn-outline signout" onClick={handleLogout}>Sign out</button>
         </div>
     )
