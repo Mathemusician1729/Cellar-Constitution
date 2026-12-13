@@ -39,7 +39,7 @@ const EditNutritionFact = () => {
     const [nutritionFact, setNutritionFact] = useState({
 	item_type_name:"",
 	nutrient_type:"",
-	quantity: 0,
+	quantity: null,
 	measurement_unit: null
     })
 
@@ -76,7 +76,7 @@ const EditNutritionFact = () => {
     console.log(nutritionFact)
     return (
 	<div className='for'>
-	    <h1>Edit nutrition fact "{nutrient_value}" for {item_type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>	    <p>Quantity: <input type="number" placeholder={nutritionFact.quantity} onChange={handleChange} name="quantity"/></p>
+	    <h1>Edit nutrition fact "{nutrient_value}" for {item_type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>	    <p>Quantity: <input type="number" inputMode="decimal" defaultValue={nutritionFact.quantity} onChange={handleChange} name="quantity"/></p>
 	    <p>Measurement unit (leave blank for calories): <input type="text" placeholder={nutritionFact.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
 	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>

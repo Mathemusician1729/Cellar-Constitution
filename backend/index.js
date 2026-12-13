@@ -910,8 +910,8 @@ app.put("/inventory/:batch_id", (req, res)=>{
     const values=[
 	req.body.item_type_name,
 	req.body.quantity,
-	req.body.date_received == "" ? null : req.body.date_received,
-	req.body.expiration_date == "" ? null : req.body.expiration_date
+	req.body.date_received == "" || req.body.date_received == null ? null : req.body.date_received.toString().slice(0,10),
+	req.body.expiration_date == "" || req.body.expiration_date == null ? null : req.body.expiration_date.toString().slice(0,10)
     ]
 
     db.query(q,[...values,batch_id], (err,data)=>{
@@ -1108,20 +1108,20 @@ app.delete("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
     })
 })
 
-// edit nutition fact (for an item and a value)
-app.put("/nutrition-facts/:item_type_name/:nutrition_value", (req, res)=>{
+// edit nutrition fact (for an item and a value)
+app.put("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
     const item_type_name = req.params.item_type_name;
     const nutrient_type = req.params.nutrient_type;
-    const q =  "UPDATE nutrition_facts SET quantity = ?, measurement_unit = ? WHERE item_type_name = ? AND nutrient_type = ?";
+    const q =  "UPDATE `nutrition_facts` SET `quantity`= ?, `measurement_unit` = ? WHERE `item_type_name` = ? AND `nutrient_type` = ?"
 
     const values=[
 	req.body.quantity,
-	req.body.measurement_unit == "" ? null : req.body.measurement_unit,
+	(req.body.measurement_unit == "" ? null : req.body.measurement_unit),
 	item_type_name,
 	nutrient_type
     ]
 
-    db.query(q,[values], (err,data)=>{
+    db.query(q,values, (err,data)=>{
 	if(err) return res.json(err)
 	return res.json("Nutrition fact updated successfully.")
     })
@@ -1221,7 +1221,7 @@ app.delete("/storage-types/:type_name", (req, res)=>{
 // edit storage type
 app.put("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
-    const q =  "UPDATE storage_type SET `temperature`=?";
+    const q =  "UPDATE storage_type SET `temperature`=? WHERE type_name = ?";
 
     const values=[
 	req.body.temperature,

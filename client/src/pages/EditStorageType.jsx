@@ -50,8 +50,8 @@ const EditStorageType = () => {
     return (
 	<div className='form'>
 		<h1>Edit Storage Type: {storageType.type_name}</h1>
-		<p>Temperature
-		<input type="number" placeholder={storageType.temperature} onChange={handleChange} name="temperature"/></p>
+	    <p>Temperature: 
+		<input type="number" defaultValue={storageType.temperature} onChange={handleChange} name="temperature"/></p>
 	    <button className="formButton" onClick={handleClick}>Update</button>
 	</div>
     )

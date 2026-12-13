@@ -100,7 +100,7 @@ const EditItemType = () => {
 	<div className='form'>
 	    <h1>Edit Item Type: {itemType.type_name}</h1>
 	    <p> Unit Quantity: 
-		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
+		<input type="number" defaultValue={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
 	    <input type="text" placeholder={itemType.measurement_unit === null ? itemType.type_name : itemType.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
 	    <p>Perishable: <input type="checkbox" checked={itemType.perishable===1 || itemType.perishable==="true"} onChange={handleChange} name="perishable" /> </p>
 	    <p>Proper Storage Type: <input type="text" placeholder={itemType.storage_type_name == null ? "any" : itemType.storage_type_name} onChange={handleChange} name="storage_type_name"/></p>
