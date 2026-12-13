@@ -191,14 +191,14 @@ CREATE TABLE stores (
 
 CREATE TABLE item_type (
     type_name VARCHAR(50) NOT NULL PRIMARY KEY,
-    unit_quantity FLOAT(32),
+    unit_quantity FLOAT(32) NOT NULL,
     measurement_unit VARCHAR(20),
     perishable BOOLEAN NOT NULL,
     storage_type_name VARCHAR(50),
     FOREIGN KEY (storage_type_name) REFERENCES storage_type(type_name)
 );
 
-CREATE TABLE nutrition_fact (
+CREATE TABLE nutrition_facts (
     item_type_name VARCHAR(50) NOT NULL,
     nutrient_type VARCHAR(50) NOT NULL,
     quantity FLOAT(32) NOT NULL,

@@ -62,7 +62,7 @@ const EditItemType = () => {
 		await axios.delete("http://localhost:8080/dietary-flags/"+type_name)
 		for(let i=0; i<df2.length; i++){ // add each new dietary flag the user entered
 		    const data = {item_type_name: type_name, dietary_flag: df2[i]}
-		    await axios.put("http://localhost:8080/dietary-flags", data)
+		    await axios.post("http://localhost:8080/dietary-flags", data)
 		}
 	    }
 	    navigate("/item-types")

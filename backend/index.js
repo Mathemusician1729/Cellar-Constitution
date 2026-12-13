@@ -1031,7 +1031,7 @@ app.get("/dietary-flags/:item_type_name", (req, res)=>{
     })
 })
 // add dietary flags
-app.put("/dietary-flags", (req, res)=>{
+app.post("/dietary-flags", (req, res)=>{
     const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";
 
     const values = [
@@ -1044,6 +1044,7 @@ app.put("/dietary-flags", (req, res)=>{
 	return res.json("Dietary flags updated successfully.")
     })
 })
+
 // delete all dietary flags for an item type
 app.delete("/dietary-flags/:item_type_name", (req, res)=>{
     const item_type_name = req.params.item_type_name;
@@ -1055,10 +1056,77 @@ app.delete("/dietary-flags/:item_type_name", (req, res)=>{
     })
 })
 
+// fetch nutrition facts (for an item type)
+app.get("/nutrition-facts/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ?"
+
+    db.query(q, [item_type_name], (err, data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// fetch specific nutrition fact (for an item type)
+app.get("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ? AND nutrient_type = ?"
+
+    db.query(q, [item_type_name, nutrient_type], (err, data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+// add nutrition facts
+app.post("/dietary-flags", (req, res)=>{
+    const q =  "INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`) VALUES (?)";
+
+    const values = [
+	req.body.item_type_name,
+	req.body.nutrient_type,
+	req.body.quantity,
+	req.body.measurement_unit
+    ]
+    
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition facts updated successfully.")
+    })
+})
+
+// delete a nutrition fact (for an item type)
+app.delete("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q =  "DELETE FROM nutrition_facts WHERE `item_type_name` = ? AND `nutrient_type` = ?"
+
+    db.query(q,[item_type_name, nutrient_type], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition facts deleted successfully.")
+    })
+})
+
+// edit nutition fact (for an item and a value)
+app.put("/nutrition-facts/:item_type_name/:nutrition_value", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q =  "UPDATE nutrition_facts SET quantity = ?, measurement_unit = ? WHERE item_type_name = ? AND nutrient_type = ?";
+
+    const values=[
+	req.body.quantity,
+	req.body.measurement_unit
+    ]
+
+    db.query(q,[...values,item_type_name, nutrient_type], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition fact updated successfully.")
+    })
+})
+
 // add item type
 app.post("/item-types", (req, res)=>{
     const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, `measurement_unit`, perishable, storage_type_name) VALUES (?)"
-    //nutrition values?
     const values = [
 	req.body.type_name,
 	req.body.unit_quantity == null ? 1 : req.body.unit_quantity,
