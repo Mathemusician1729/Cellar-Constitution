@@ -10,6 +10,13 @@ input{
     display: flex;
     align-items: left;
     text-align: left;
+
+    resize: auto;
+}
+
+div {
+  resize: auto;
+
 }
 
 .delete{
@@ -78,6 +85,7 @@ th, td{
     gap: 10px;
 }
 
+<<<<<<< HEAD
 .cc-page {
     color: #4a4548;
     background: #eeeeee;
@@ -556,3 +564,5 @@ th, td{
     margin: 4px 0 0;
     font-size: 15px;
 }
+=======
+>>>>>>> a66499a5b772b52402ab2bb9357c708ef4721475

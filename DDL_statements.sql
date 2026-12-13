@@ -182,23 +182,17 @@ CREATE TABLE storage (
     FOREIGN KEY (type_name) REFERENCES storage_type(type_name)
 );
 
-CREATE TABLE stores (
-    storage_name VARCHAR(50) NOT NULL,
-    batch_id INT NOT NULL,
-    quantity FLOAT(32),
-    PRIMARY KEY (storage_name, batch_id)
-);
 
 CREATE TABLE item_type (
     type_name VARCHAR(50) NOT NULL PRIMARY KEY,
-    unit_quantity FLOAT(32),
+    unit_quantity FLOAT(32) NOT NULL,
     measurement_unit VARCHAR(20),
     perishable BOOLEAN NOT NULL,
     storage_type_name VARCHAR(50),
     FOREIGN KEY (storage_type_name) REFERENCES storage_type(type_name)
 );
 
-CREATE TABLE nutrition_fact (
+CREATE TABLE nutrition_facts (
     item_type_name VARCHAR(50) NOT NULL,
     nutrient_type VARCHAR(50) NOT NULL,
     quantity FLOAT(32) NOT NULL,
@@ -234,9 +228,22 @@ CREATE TABLE stored_item (
     quantity FLOAT(32) NOT NULL,
     date_received DATE,
     expiration_date DATE,
+    storage_name VARCHAR(50),
     PRIMARY KEY (batch_id),
-    FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
+    FOREIGN KEY (item_type_name) REFERENCES item_type(type_name),
+    FOREIGN KEY (storage_name) REFERENCES storage(storage_name)
     );
+
+CREATE TABLE stores (
+    storage_name VARCHAR(50) NOT NULL,
+    batch_id INT NOT NULL,
+    quantity FLOAT(32),
+    PRIMARY KEY (storage_name, batch_id)
+);
+
+ALTER TABLE stores
+ADD CONSTRAINT fk_batch_id_stores
+FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 ALTER TABLE item_purchased
 ADD CONSTRAINT fk_batch_id_purchased
@@ -244,10 +251,6 @@ FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 ALTER TABLE item_donated
 ADD CONSTRAINT fk_batch_id_donated
-FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
-
-ALTER TABLE stores
-ADD CONSTRAINT fk_batch_id_stores
 FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
 
 CREATE TABLE stored_food_item (

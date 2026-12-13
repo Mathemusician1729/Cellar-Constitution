@@ -17,7 +17,7 @@ const AddStorage = () => {
 	e.preventDefault()
 	try{
 	    await axios.post("http://localhost:8080/storages", storage)
-	    navigate("/storages")
+	    navigate("/staff/storages")
 	}
 	catch(err){
 	    console.log(err)

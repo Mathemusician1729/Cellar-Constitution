@@ -71,6 +71,7 @@ const ItemTypes = () => {
 			<th scope="col">Perishable</th>
 			<th scope="col">Proper Storage</th>
 			<th scope="col">Dietary flags</th>
+			<th scope="col">Nutrition Facts</th>
 			<th scope="col">Recipes</th>
 			<th scope="col">Edit</th>
 			<th scope="col">Delete</th>
@@ -83,9 +84,10 @@ const ItemTypes = () => {
 	      		    <td>{itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}</td>
 			    <td>{(itemType.perishable == 1) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
-			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
+			    <td>{getDietaryFlags(itemType.type_name).toString() === "" ? "—" : getDietaryFlags(itemType.type_name).toString()}</td>
+			    <td><Link to={`/staff/nutrition-facts/${itemType.type_name}`}>Nutrition Facts</Link></td>
 			    <td>[used-in link here]</td>
-			    <td><button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
+			    <td><button className="edit"><Link to={`/staff/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button></td>	
 	 		</tr>
 		    ))}
@@ -93,9 +95,9 @@ const ItemTypes = () => {
 	    </table>
 
 	    <div className="navButtons">
-		<button className="navButton"><Link to="/item-types/add">Add new item type</Link></button>
-		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
-		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+		<button className="navButton"><Link to="/staff/item-types/add">Add new item type</Link></button>
+		<button className="navButton"><Link to="/staff/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/staff/inventory">Back to inventory</Link></button>
 	    </div>
 	    
 	</div> )	    

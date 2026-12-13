@@ -85,29 +85,27 @@ const Inventory = () => {
  	      		    <td>{storedItem.item_type_name}</td>
  	     		    <td>{storedItem.quantity}</td>
 			    <td>{storedItem.unit_quantity} {storedItem.measurement_unit == null ? storedItem.item_type_name : storedItem.measurement_unit}</td>
-			    <td>[to-do: storage]</td>
+			    <td>{storedItem.storage_name === null || storedItem.storage_name === "" ? "—" : storedItem.storage_name}</td>
 			    <td>{storedItem.date_received == null ? "—" : (new Date(storedItem.date_received)).toDateString()}</td>
-			    <td>{getDietaryFlags(storedItem.item_type_name).toString()}</td>
-			    <td><Link to={`/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
+			    <td>{getDietaryFlags(storedItem.item_type_name).toString() === "" ? "—" : getDietaryFlags(storedItem.item_type_name).toString()}</td>
+			    <td><Link to={`/staff/nutrition-facts/${storedItem.item_type_name}`}>Nutrition Facts</Link></td>
 			    <td>{storedItem.perishable == 1 ? "yes" : "no"}</td>
 			    <td>{storedItem.expiration_date == null ? "—" : (new Date(storedItem.expiration_date)).toDateString()}</td>
- 			    <td><button className="edit"><Link to={`/inventory/edit/${storedItem.batch_id}`}>Edit</Link></button></td>
+ 			    <td><button className="edit"><Link to={`/staff/inventory/edit/${storedItem.batch_id}`}>Edit</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storedItem.batch_id)}>Delete</button></td>
  	 		</tr>
  		    ))}
  		</tbody>
 	    </table>
     	    <div className="navButtons">
- 		<button className="navButton"><Link to="/inventory/add">Add new item</Link></button>
-		<button className="navButton"><Link to="/item-types">View item types</Link></button>
-		<button className="navButton"><Link to="/storages">View Storages</Link></button>
-		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
-		<button className="navButton"><Link to="/">Home</Link></button>
+ 		<button className="navButton"><Link to="/staff/inventory/add">Add new item</Link></button>
+		<button className="navButton"><Link to="/staff/item-types">View item types</Link></button>
+		<button className="navButton"><Link to="/staff/storages">View Storages</Link></button>
+		<button className="navButton"><Link to="/staff/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/staff">Home</Link></button>
 	    </div>
 	</div>
     )	    
 };
 
 export default Inventory
-
-// Display item type info

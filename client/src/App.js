@@ -30,6 +30,8 @@ import AddItemType from "./pages/AddItemType";
 import EditItemType from "./pages/EditItemType";
 
 import NutritionFacts from "./pages/NutritionFacts"
+import AddNutritionFact from "./pages/AddNutritionFact"
+import EditNutritionFact from "./pages/EditNutritionFact"
 
 import StorageTypes from "./pages/StorageTypes";
 import AddStorageType from "./pages/AddStorageType";
@@ -63,26 +65,6 @@ function App() {
             <Route path="/" element={<Homepage />} />
             <Route path="/login/:role" element={<Login />} />
             <Route path="/volunteer-signup" element={< VolunteerSignup/>}/>
-
-	/* Delete these later; they are just here so we can develop the pages before the login */
-
-	    <Route path="inventory" element={<Inventory />} />
-            <Route path="inventory/add" element={<AddItem />} />
-            <Route path="inventory/edit/:batch_id" element={<EditItem />} />
-
-            <Route path="storages" element={<Storages />} />
-            <Route path="storages/add" element={<AddStorage />} />
-            <Route path="storages/edit/:storage_name" element={<EditStorage />} />
-
-            <Route path="item-types" element={<ItemTypes />} />
-            <Route path="item-types/add" element={<AddItemType />} />
-            <Route path="item-types/edit/:type_name" element={<EditItemType />} />
-
-            <Route path="storage-types" element={<StorageTypes />} />
-            <Route path="storage-types/add" element={<AddStorageType />} />
-            <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
-	    
-	    <Route path="nutrition-facts/:item_type_name" element={<NutritionFacts />} />
 
 	{/* admin */}
             <Route
@@ -124,8 +106,8 @@ function App() {
 	    <Route path='email' element={<Email />} />
             <Route path="account" element={<MyAccount />} />
 
-            <Route path="inventory" element={<Inventory />} />
-            <Route path="inventory/add" element={<AddItem />} />
+	    <Route path="inventory" element={<Inventory />} />
+	    <Route path="inventory/add" element={<AddItem />} />
             <Route path="inventory/edit/:batch_id" element={<EditItem />} />
 
             <Route path="storages" element={<Storages />} />
@@ -136,11 +118,13 @@ function App() {
             <Route path="item-types/add" element={<AddItemType />} />
             <Route path="item-types/edit/:type_name" element={<EditItemType />} />
 
-	    <Route path="nutrition-facts/:item_type_name" element={<NutritionFacts />} />
-
             <Route path="storage-types" element={<StorageTypes />} />
             <Route path="storage-types/add" element={<AddStorageType />} />
             <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
+	    
+	    <Route path="nutrition-facts/:item_type_name" element={<NutritionFacts />} />
+	    <Route path="nutrition-facts/:item_type_name/add" element={<AddNutritionFact />} />
+	    <Route path="nutrition-facts/:item_type_name/:nutrient_type/edit" element={<EditNutritionFact />} />
             </Route>
 
 	{/* volunteers */}

@@ -14,7 +14,7 @@ const AddStorageType = () => {
 	e.preventDefault()
 	try{
 	    await axios.post("http://localhost:8080/storage-types", storageType)
-	    navigate("/storage-types")
+	    navigate("/staff/storage-types")
 	}
 	catch(err){
 	    console.log(err)
