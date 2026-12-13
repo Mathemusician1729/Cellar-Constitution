@@ -175,6 +175,16 @@ To add a new contact, click on the `Add Contact` button, and enter the contact's
 If the contact is for a household, you must also enter their household size when adding as a new contact.
 
 ### Inventory
+First, you need to add storage types. Then, add storages, then item types, then items. Items are represented by a "batch ID". Nutrition facts should be entered for the unit quantity for each item type. It should display on the page what quantity each nutrition fact is for.
+
+The temperature of a storage type is intended as an approximate measure. Inventory items can be assigned any storage, even if the storage type doesn't match their "proper storage" value. The "proper storage" attribute is intended as a guideline.
+
+When editing, if you wish to clear a field, type something into it and then delete it after. This only works for fields that our database allows to be null.
+
+Dietary flags should be entered separated by commas and with no spaces.
+
+You can delete items from the inventory, but this feature is intended for accidents and for editing entires in database, not for tracking. See the Logs section for information on how to remove things in a way that is tracked.
+
 ### Recipes
 ### Email System
 Staff can send emails to both external recipients (donors, organizations, households) or internal recipients (volunteers) using Cellar Constitution's custom email system found in the `Email` sidebar. 
