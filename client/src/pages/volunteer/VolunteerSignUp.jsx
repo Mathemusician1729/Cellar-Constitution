@@ -33,9 +33,9 @@ const VolunteerSignup = () => {
 
       <form onSubmit={handleSubmit}>
         <label>Name<input name="name" value={form.name} onChange={handleChange} required /></label>
-        <label>Email<input name="email" type="email" value={form.email} onChange={handleChange} required /></label>
-        <label>Phone<input name="phone_number" placeholder="ddd-ddd-dddd" value={form.phone_number} onChange={handleChange} /></label>
-        <label>Address<input name="address" value={form.address} onChange={handleChange} /></label>
+        <label>Email* <input name="email" type="email" value={form.email} onChange={handleChange} required /></label>
+        <label>Phone<input name="phone_number" placeholder="ddd-ddd-dddd" value={form.phone_number} onChange={handleChange} required/></label>
+        <label>Address<input name="address" value={form.address} onChange={handleChange} required/></label>
         <button type="submit" disabled={saving}>{saving ? 'Signing up...' : 'Sign up'}</button>
       </form>
 

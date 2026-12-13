@@ -134,15 +134,17 @@ The Volunteer Homepage Dashboard includes a general summary of upcoming shifts f
 The dashboard also displays the contact information (email, phone) for their supervisor.
 
 ### Shifts
-Volunteers can view all upcoming shifts using the Calendar feature found in the `Shift Calendar` sidebar. 
+Volunteers can view all their own upcoming shifts using the Calendar feature found in the `Shift Calendar` sidebar. 
 
 A calendar view will be displayed, and if a shift is scheduled, will be shown on the date slot it occurs over the time duration, and will display the shift's task and duration that day. 
 
-Clicking on a scheduled shift will give more information about that shift, including date and time it occurs, location, supervisor/manager, and all volunteers assigned to this shift. Click on `Close` to go back to the main calendar view. 
+Clicking on a scheduled shift will give more information about that shift, including date and time it occurs, location, supervisor/manager, and all volunteers assigned to this shift. Click on `Close` to go back to the main calendar view.
 
 You can go to the previous or next week by clicking on the arrow buttons. You can also change calendar view by clicking on `Month`, `Week` or `Day` view. 
 
 To search and go to a specific date, click on the `Go to Date:` search bar and select the date you want to view. Click `Go` and the calendar will display the Month/Week/Day view during when that date occurs. You can also switch back to the current date by clicking on `Today`.
+
+Volunteers can only view shifts that they are assigned to. 
 
 ### Inventory
 ### Logs
@@ -167,6 +169,10 @@ You can go to the previous or next week by clicking on the arrow buttons. You ca
 To search and go to a specific date, click on the `Go to Date:` search bar and select the date you want to view. Click `Go` and the calendar will display the Month/Week/Day view during when that date occurs. You can also switch back to the current date by clicking on `Today`.
 
 To add a new shift, click on `Add Shift`. Enter the shift date, start and end time, select a location from the dropdown, task name, select a manager from the dropdown, and type in the names of all volunteers (comma separated for each volunteer) to assign them to the shift. Select `Add New Shift` to schedule this shift. 
+
+To edit a shift, click on the shift you want to edit on the calendar to open up the detailed view of that shift. Click `Edit` and make your desired changes.
+
+To delete a shift, click on the shift you want to edit on the calendar to open up the detailed view of that shift. Click `Delete`, which will bring up a popup to confirm shift deletion. Click `OK` to confirm, then the shift is deleted from the calendar.
 
 ### Volunteers
 Staff can view all registered volunteers by clicking the `Volunteers` sidebar. 

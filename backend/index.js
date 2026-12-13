@@ -175,6 +175,88 @@ app.get("/shifts", async (req, res) => {
     return res.json(result)
 });
 
+// get shifts for specific volunteer
+app.get("/shifts/volunteer/:identifier", async (req, res) => {
+    const p = db.promise()
+    const identifier = req.params.identifier
+    let volunteerId
+
+    if (/^\d+$/.test(identifier)) {
+        volunteerId = Number(identifier)
+    } else {
+        const [[match]] = await p.query(`
+            SELECT ic.internal_id
+            FROM internal_contact ic
+            JOIN volunteer v ON v.internal_id = ic.internal_id
+            WHERE ic.email = ?`,
+            [identifier]
+        )
+        if (!match) {
+            return res.status(404).json({ error: "Volunteer not found" })
+        }
+        volunteerId = match.internal_id
+    }
+
+    if (!Number.isInteger(volunteerId) || volunteerId < 1) {
+        return res.status(400).json({ error: "Invalid volunteer ID" })
+    }
+
+    const [shifts] = await p.query(`
+        SELECT
+            vs.task_name AS role,
+            DATE_FORMAT(vs.date, '%Y-%m-%d') AS date,
+            TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
+            TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
+            vs.location,
+            vs.manager_id,
+            mc.name AS manager
+        FROM volunteer_shift vs
+        JOIN scheduled_for sf
+            ON sf.task_name = vs.task_name
+            AND sf.date = vs.date
+            AND sf.start_timestamp = vs.start_timestamp
+            AND sf.end_timestamp = vs.end_timestamp
+            AND sf.location = vs.location
+        LEFT JOIN internal_contact mi ON mi.internal_id = vs.manager_id
+        LEFT JOIN contact mc ON mc.email = mi.email
+        WHERE sf.v_id = ?
+        ORDER BY vs.date, vs.start_timestamp`,
+        [volunteerId]
+    )
+
+    const [volunteers] = await p.query(`
+        SELECT
+            sf.task_name AS role,
+            DATE_FORMAT(sf.date, '%Y-%m-%d') AS date,
+            TIME_FORMAT(sf.start_timestamp, '%H:%i') AS start_time,
+            TIME_FORMAT(sf.end_timestamp, '%H:%i') AS end_time,
+            sf.location,
+            sf.v_id,
+            c.name
+        FROM scheduled_for sf
+        JOIN internal_contact ic ON ic.internal_id = sf.v_id
+        JOIN contact c ON c.email = ic.email
+        WHERE sf.task_name IN (
+            SELECT task_name FROM volunteer_shift
+        )`,
+    )
+
+    const result = shifts.map((shift) => ({
+        ...shift,
+        volunteers: volunteers
+            .filter((v) =>
+                v.role === shift.role &&
+                v.date === shift.date &&
+                v.start_time === shift.start_time &&
+                v.end_time === shift.end_time &&
+                v.location === shift.location
+            )
+            .map((v) => ({ id: v.v_id, name: v.name })),
+    }))
+
+    return res.json(result)
+});
+
 // add a shift, assign volunteers
 app.post("/shifts", async (req, res) => {
     const {role, date, start_time, end_time, location, manager_id, volunteer_ids} = req.body
@@ -563,6 +645,34 @@ app.get("/volunteer", (req, res) => {
         return res.json(data)
     })
 });
+
+// verify a volunteer organization email during login
+app.post("/login/volunteer", async (req, res) => {
+    const email = String(req.body.email || "").trim()
+
+    if (!email) {
+        return res.status(400).json({ error: "Organization email is required" })
+    }
+
+    const p = db.promise()
+    const [[volunteer]] = await p.query(`
+        SELECT v.internal_id, c.name
+        FROM volunteer v
+        JOIN internal_contact ic ON ic.internal_id = v.internal_id
+        JOIN contact c ON c.email = ic.email
+        WHERE LOWER(ic.email) = LOWER(?)`,
+        [email]
+    )
+
+    if (!volunteer) {
+        return res.status(404).json({ error: "Organization email does not belong to a volunteer" })
+    }
+
+    return res.json({
+        internal_id: volunteer.internal_id,
+        name: volunteer.name,
+    })
+})
 
 // add/signup volunteer to database
 app.post("/volunteer", async (req, res) => {
