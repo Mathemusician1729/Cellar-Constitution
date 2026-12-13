@@ -2,37 +2,40 @@
 This manual gives a guide for how to run and use Cellar Constitution on your local device and tutorial pages for how to use Cellar Constitution as a staff member, volunteer, or system administrator for your food bank. 
 
 ### Table of Contents
-- [Installation](#installation)
+- [**Installation**](#installation)
   - [Requirements](#requirements)
   - [Clone project repository](#1-clone-project-repository)
   - [Set up MySQL Server](#2-set-up-mysql-server)
   - [Install dependencies](#3-install-dependencies)
   - [Starting the application](#5-starting-the-application)
-- [Volunteers](#volunteers)
+- [**Volunteers**](#volunteers)
   - [Signing up for the first time](#signing-up-for-the-first-time)
   - [Volunteer Dashboard](#volunteer-dashboard)
   - [Shifts](#shifts)
-  - [Inventory](#inventory)
   - [Logs](#logs)
   - [Recipes](#recipes)
-  - [Request Shifts](#request-shifts)
   - [My Account](#my-account)
-- [Staff](#staff)
+- [**Staff**](#staff)
   - [Staff Dashboard](#staff-dashboard)
   - [Calendar](#calendar)
   - [Volunteers](#volunteers-1)
   - [Contacts](#contacts)
+  - [Logs](#logs-1)
+    - [Logging Donations/Purchases](#logging-donationspurchases)
+    - [Logging Deductions](#logging-deductions)
   - [Inventory](#inventory-1)
+    - [Items](#items)
+    - [Item Types](#item-types)
+    - [Storages](#storages)
+    - [Storage Types](#storage-types)
   - [Recipes](#recipes-1)
   - [Email System](#email-system)
-  - [Logs](#logs-1)
   - [My Account](#my-account-1)
-- [Admin](#admin)
-  - [Managing User Roles](#managing-user-roles)
-  - [Managing Contacts & Email Preferences](#managing-contacts--email-preferences)
-  - [Database](#database)
+- [**Admin**](#admin)
+  - [Staff Accounts](#staff-accounts)
+  - [Contacts & Email Preferences](#contacts--email-preferences)
   - [My Account](#my-account-2)
-- [Authors](#authors)
+- [**Authors**](#authors)
 
 ## Installation
 
@@ -146,9 +149,42 @@ To search and go to a specific date, click on the `Go to Date:` search bar and s
 
 Volunteers can only view shifts that they are assigned to. 
 
-### Inventory
 ### Logs
+Volunteers can view all donations that have been recieved by the organization, as well as all deductions (distributions or discards) of items by clicking on the `Logs` sidebar. 
+
+Click on `Donations` or `Deductions`to filter to and view that log type. 
+
+Donations will display `Date` donated, `Donor` name, `Type` of donation (e.g. money, item) and `Details` of donation (e.g. what was donated). 
+
+Deductions (e.g. discards, distributions) will display `Date` the deduction was made, `Type` of deduction, `Item` deducted, `Quantity` of items removed, and `Details`. For discards, the written reason for discard will be included in the `Details` box.
+
+#### Logging Donations/Purchases
+To log a donation/purchase, click on `Log donation/purchase`, select whether a donation or purchase is being made. If a donation was selected, select whether the donation is an `item` donation or a `money` donation.
+
+If an `item` donation was selected, enter the donor information, item type being donated, quantity donated, where to store donation, and date recieved. If a donor is not found, make sure to add the donor and their contact information in the `Contacts` page, or if an item type does not exist, make sure to add the `Item Type` in the `Inventory` page.
+
+If a `money` donation wa selected, enter the donor information, and the amount donated. If a donor is not found, make sure to add the donor and their contact information in the `Contacts` page.
+
+#### Logging Deductions
+To log a deduction, click on `Log deduction` and select the deduction as a distribution (e.g. send to a household or elsewhere), discard, or if used in a recipe. Select the item(s) being deducted and enter the quantity being removed from the inventory. 
+
+If the deduction is a distribution, select the organization/household where the deduction is being sent to, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
+If the deduction is a discard, select a reason for the discard, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
+If the item(s) is used in a recipe, select the recipe(s) that the item is being used in, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
 ### Recipes
+Volunteers can view and add recipes to the system by clicking on the `Recipes` sidebar.
+
+Recipes can be searched for using the search bar, and can be searched either by recipe name, or by any ingredients that the recipe contains. Click on the recipe to view the recipe, all ingredients used, and portions served.   
+
+To add a recipe, click on `Add Recipe`.
+
+To edit a recipe, open the recipe you want to edit, and click on the `Edit recipe`.
+
+To log a batch made using this recipe, open the recipe that a batch has been made for and click on `Log batch made`.
+
 ### My Account
 You can edit your personal information such as name and contact information (email, phone, address), as well as change your current password. Make sure to click `Save Changes` if you have made any edits to your account information.
 
@@ -193,12 +229,81 @@ Staff can search through the contacts list using the search bar, and can filter 
 
 For multiple contacts under the same name, `Contacts` also displays which contact information is the primary/main contact to reach out to.
 
-To add a new contact, click on the `Add Contact` button, and enter the contact's information and open the dropdown to select contact type. You can also toggle `Subscribe to Emails?` if the contact would like to recieve email notifications. Then click `Save Changes` to save the contact into the system.
+To add a new contact, click `Add Contact`, and enter the contact's information and open the dropdown to select contact type. You can also toggle `Subscribe to Emails?` if the contact would like to recieve email notifications. Then click `Save Changes` to save the contact into the system.
 
 If the contact is for a household, you must also enter their household size when adding as a new contact.
 
+### Logs
+Staff can view and edit all donations/purchases that have been recieved by the organization, as well as all deductions (distributions or discards) of items by clicking on the `Logs` sidebar. 
+
+Click on `Donations`, `Deductions` or `Purchases` to filter to and view that log type. 
+
+Donations will display `Date` donated, `Donor` name, `Type` of donation (e.g. money, item) and `Details` of donation (e.g. what was donated). 
+
+Deductions (e.g. discards, distributions) will display `Date` the deduction was made, `Type` of deduction, `Item` deducted, `Quantity` of items removed, and `Details`. For discards, the written reason for discard will be included in the `Details` box.
+
+Purchases will display `Date` the purchase was made, `Seller`, `Item` purchased, `Quantity` purchased, and `Price`. 
+
+#### Logging Donations/Purchases
+To log a donation/purchase, click on `Log donation/purchase`, select whether a donation or purchase is being made. If a donation was selected, select whether the donation is an `item` donation or a `money` donation.
+
+If an `item` donation was selected, enter the donor information, item type being donated, quantity donated, where to store donation, and date recieved. If a donor is not found, make sure to add the donor and their contact information in the `Contacts` page, or if an item type does not exist, make sure to add the `Item Type` in the `Inventory` page.
+
+If a `money` donation wa selected, enter the donor information, and the amount donated. If a donor is not found, make sure to add the donor and their contact information in the `Contacts` page.
+
+#### Logging Deductions
+To log a deduction, click on `Log deduction` and select the deduction as a distribution (e.g. send to a household or elsewhere), discard, or if used in a recipe. Select the item(s) being deducted and enter the quantity being removed from the inventory. 
+
+If the deduction is a distribution, select the organization/household where the deduction is being sent to, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
+If the deduction is a discard, select a reason for the discard, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
+If the item(s) is used in a recipe, select the recipe(s) that the item is being used in, then click `Save Deduction` to log the distribution, and remove item(s) from the inventory. 
+
 ### Inventory
+Staff can view all stored items, storages, and types of items currently held in inventory by clicking the `Inventory` sidebar. 
+
+The Inventory table shown will display each `Batch ID`, `Item Type` (e.g. milk, apples), `Quantity` being stored, `Unit Quantity` (units to measure how much of an item there is), `Storage` it is currently being held in, `Date Recieved`, any `Dietary Flags` and `Nutrition Facts`, a `Perishable` flag (whether the item is perishable or not), and its `Expiration Date`.
+
+#### Items
+To add new item(s) to the inventory, click on `Add new item`, and enter the item name, quantity to put in storage, date that it has been stored, and expiry date. 
+
+To edit an item, click on the `Edit` button on the inventory page on the row for the item you want to edit, make edits, then click `Update` to save the changes. 
+
+To delete an item, click on the `Delete` button on the inventory page the row for the item you want to delete. 
+
+#### Item Types
+To view all item types, click on `View item types`, which will display a list of item types with `Item Type Name`, `Unit Quantity` (how many units of item is being stored), `Perishable` (flag whether an item is perishable or not), `Proper Storage` (where to properly store items), `Dietary Flags`, and `Recipes` the item is used in. 
+
+To add an item type, click on `Add new item type` on the item types page, and enter the item type name, unit quantity and units measured in (e.g. lbs, kg), check box if perishable, and its storage type, and any dietary flags if applicable. 
+
+To make changes to an item type, click on the `Update` button on the item types page, on the item type you want to edit. To delete an item type, click on the `Delete` button on the item types page, on the item type you want to remove. 
+
+#### Storages
+To view storages, click on `View Storages` on, which displays the `Storage Name`, `Storage Type` (e.g. fridge, dry storage), `Temperature` , `Capacity` (in L), and `Location`. 
+
+To add a new storage, click on `Add new storage` and enter the storage name, storage type, capacity, and location. 
+
+To make changes to a storage, click on the `Update` button on the storage you want to edit. To delete a storage, click on the `Delete` button on the storage you want to remove.
+
+#### Storage Types
+To view all storage types, click on `View Storage Types`, which displays the `Storage Type Name` and `Temperature`. 
+
+To add a new storage type click on `Add new storage type` and enter the name of the storage type and its temperature. 
+
+To make changes to a storage type, click on the `Update` button on the storage type you want to edit. To delete a storage type, click on the `Delete` button on the storage type you want to remove.
+
 ### Recipes
+Staff can view and add recipes to the system by clicking on the `Recipes` sidebar.
+
+Recipes can be searched for using the search bar, and can be searched either by recipe name, or by any ingredients that the recipe contains. Click on the recipe to view the recipe, all ingredients used, and portions served.   
+
+To add a recipe, click on `Add Recipe`.
+
+To edit a recipe, open the recipe you want to edit, and click on the `Edit recipe`.
+
+To log a batch made using this recipe, open the recipe that a batch has been made for and click on `Log batch made`.
+
 ### Email System
 Staff can send emails to both external recipients (donors, organizations, households) or internal recipients (volunteers) using Cellar Constitution's custom email system found in the `Email` sidebar. 
 
@@ -208,20 +313,28 @@ To send a mass email to all recipients in a category(s) (e.g. all volunteers, al
 
 Send an email by clicking `Send Email`. A popup will appear to confirm that you would like to send the email to your listed recipients. Click `OK` to confirm, or click `Cancel` if you would like to go back and edit recipients/email. 
 
-### Logs
 ### My Account
 You can edit your personal information such as name and contact information (email, phone, address), as well as change your current password. Make sure to click `Save Changes` if you have made any edits to your account information.
 
 ## Admin
-### Managing User Roles
-### Managing Contacts & Email Preferences
-### Database
-Administrators can directly edit or delete the database from the system if needed by accessing the `Database` sidebar. 
+### Staff Accounts
+Administrators can directly manage and edit staff roles within the organization for all staff members. To access this, click on the `Staff Accounts` sidebar.
 
-### Staff View
+By default, this page displays all team/staff contact information, including name, email, and role (`Staff`, `Administrator`, `Volunteer`). You can filter contacts by role by clicking on `Staff`, `Administrator` or `Volunteer`.
+
+To edit a role, go to the row of the contact you want to change role of, and select the new role that you want to assign this contact. Click `Save changes` to save this new role. Note that only Administrators can edit roles for all staff members. 
+
+### Contacts & Email Preferences
+Adminstrators can view and manage all external contacts by clicking on the `Contacts & Email Preferences` sidebar.
+
+You can use the search bar at the top to search contacts directly, or filter contacts by type (Donor, Supplier, etc.), or by email preferences. The table displays contact `Name`, `Email`, `Type`, and `Email Preference` (whether they are subscribed to organization emails, or not).
+
+To edit a contact, click on `Edit` for the contact you want to edit and enter updated information. 
+
+To delete a contact(s), select the checkbox beside the contact(s) you want to remove, then click `Delete x selected` to delete the contact from the database. Note that only administrators can delete contacts from the database.  
+
 ### My Account
 You can edit your personal information such as name and contact information (email, phone, address), as well as change your current password. Make sure to click `Save Changes` if you have made any edits to your account information.
-
 
 ## Authors
 **Matthew Tran** | matthew.tran1@ucalgary.ca | @Mathemusician1729
