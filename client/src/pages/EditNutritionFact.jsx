@@ -27,7 +27,6 @@ const EditNutritionFact = () => {
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types/"+item_type_name)
 		console.log(res)
-
 		setItemType(res.data[0])
 	    }catch(err){
 		console.log(err)
@@ -40,48 +39,46 @@ const EditNutritionFact = () => {
     const [nutritionFact, setNutritionFact] = useState({
 	item_type_name:"",
 	nutrient_type:"",
-	quantity: null,
+	quantity: 0,
 	measurement_unit: null
     })
 
-        useEffect(()=>{
+    useEffect(()=>{
 	const fetchNutritionFact = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/nutrition-facts/"+item_type_name+"/"+nutrient_value)
 		console.log(res)
-
-		setItemType(res.data[0])
+		setNutritionFact(res.data[0])
 	    }catch(err){
 		console.log(err)
 	    }
 	};
 	fetchNutritionFact();
-	}, [item_type_name, nutrient_value]);
+    }, [item_type_name, nutrient_value]);
 
+    
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.put("http://localhost:8080/nutrition-facts/"+item_type_name+"/"+nutrient_value, nutritionFact)
-	    
-	    navigate("/nutrition-facts/"+item_type_name+"/"+nutrient_value)
+	    const res = await axios.put("http://localhost:8080/nutrition-facts/"+item_type_name+"/"+nutrient_value, nutritionFact)
+	    console.log(res)
+	    navigate("/nutrition-facts/"+item_type_name)
 	}
 	catch(err){
 	    console.log(err)
 	}
-	
     }
 
     const handleChange = (e) => {
-	
-	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
+	setNutritionFact((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
+    console.log(nutritionFact)
     return (
-	<div>
-	    <h1>Edit nutrition fact "{nutrient_value}" for {item_type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>
-
-	    [form]
-
+	<div className='for'>
+	    <h1>Edit nutrition fact "{nutrient_value}" for {item_type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>	    <p>Quantity: <input type="number" placeholder={nutritionFact.quantity} onChange={handleChange} name="quantity"/></p>
+	    <p>Measurement unit (leave blank for calories): <input type="text" placeholder={nutritionFact.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
+	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>
     )
 }

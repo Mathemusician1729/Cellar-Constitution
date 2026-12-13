@@ -12,14 +12,14 @@ VALUES ('cellar1', 'cellar', 1000, 'your mom'),
 ('pantry1', 'pantry', null, 'building1');
 
 INSERT INTO item_type (`type_name`, `unit_quantity`, `measurement_unit`, perishable, storage_type_name)
-VALUES ('apple', null, null, true, null),
-('banana', null, null, true, null),
-('bread', null, 'loaf', true, 'pantry'),
+VALUES ('apple', 1, null, true, null),
+('banana', 1, null, true, null),
+('bread', 1, 'loaf', true, 'pantry'),
 ('cherries', 1, 'kg', true, 'refrigerator'),
 ('frozen strawberries', 1, 'kg', true, 'freezer'),
 ('crackers', 1, 'package', false, 'pantry'),
 ('peanuts', 1, 'kg', true, null),
-('ice cream', null, null, true, 'freezer');
+('ice cream', 1, null, true, 'freezer');
 
 INSERT INTO dietary_flags(`item_type_name`, `dietary_flag`)
 VALUES ('peanuts', 'nuts'),
@@ -38,7 +38,7 @@ VALUES('apple', 3, "2012-12-12", "2038-01-20"),
 ('frozen strawberries', 3, "2026-12-15", null),
 ('cherries', 1.4, null, null);
 
-INSERT INTO nutrition_fact (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`)
+INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`)
 VALUES ('apple', 'calories', 100, null),
 ('apple', 'fat', 0.3, 'g'),
 ('apple', 'protein', 0.473, 'g'),

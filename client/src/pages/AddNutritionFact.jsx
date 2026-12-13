@@ -20,7 +20,6 @@ const AddNutritionFact = () => {
 
     //console.log(location.pathname.split("/")[2])
     const item_type_name = location.pathname.split("/")[2]
-    const nutrient_value = location.pathname.split("/")[3]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -41,33 +40,34 @@ const AddNutritionFact = () => {
 	item_type_name:"",
 	nutrient_type:"",
 	quantity: null,
-	measurement_unit: null
+	measurement_unit: ""
     })
 
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/nutrition-facts/"+item_type_name+"/"+nutrient_value, nutritionFact)
-	    
-	    navigate("/nutrition-facts/"+item_type_name+"/"+nutrient_value)
+	    await axios.post("http://localhost:8080/nutrition-facts/"+item_type_name, nutritionFact)
+	    navigate("/nutrition-facts/"+item_type_name)
 	}
 	catch(err){
 	    console.log(err)
-	}
-	
+	}	
     }
 
     const handleChange = (e) => {
 	
-	setItemType((prev) => ({...prev, [e.target.name]: e.target.value}));
+	setNutritionFact((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    return (
-	<div>
-	    <h1>Add nutrition fact for {itemType.type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>
+    console.log(nutritionFact)
 
-	    [form]
-	    
+    return (
+	<div className='form'>
+	    <h1>Add nutrition fact for {itemType.type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>
+	    <input type="text" placeholder='nutrient type' onChange={handleChange} name="nutrient_type"/>
+	    <input type="number" placeholder='quantity' onChange={handleChange} name="quantity"/>
+	    <input type="text" placeholder='measurement unit (leave blank for calories)' onChange={handleChange} name="measurement_unit"/>
+	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>
     )
 }

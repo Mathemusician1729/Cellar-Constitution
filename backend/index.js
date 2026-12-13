@@ -1078,12 +1078,13 @@ app.get("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
 	return res.json(data)
     })
 })
-// add nutrition facts
-app.post("/dietary-flags", (req, res)=>{
+// add nutrition fact
+app.post("/nutrition-facts/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
     const q =  "INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`) VALUES (?)";
 
     const values = [
-	req.body.item_type_name,
+	item_type_name,
 	req.body.nutrient_type,
 	req.body.quantity,
 	req.body.measurement_unit
@@ -1091,7 +1092,7 @@ app.post("/dietary-flags", (req, res)=>{
     
     db.query(q,[values], (err,data)=>{
 	if(err) return res.json(err)
-	return res.json("Nutrition facts updated successfully.")
+	return res.json("Nutrition fact added successfully.")
     })
 })
 
@@ -1115,10 +1116,12 @@ app.put("/nutrition-facts/:item_type_name/:nutrition_value", (req, res)=>{
 
     const values=[
 	req.body.quantity,
-	req.body.measurement_unit
+	req.body.measurement_unit == "" ? null : req.body.measurement_unit,
+	item_type_name,
+	nutrient_type
     ]
 
-    db.query(q,[...values,item_type_name, nutrient_type], (err,data)=>{
+    db.query(q,[values], (err,data)=>{
 	if(err) return res.json(err)
 	return res.json("Nutrition fact updated successfully.")
     })

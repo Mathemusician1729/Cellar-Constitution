@@ -25,7 +25,7 @@ const NutritionFacts = () => {
 	const fetchItemType = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types/"+item_type_name)
-		console.log(res)
+		//console.log(res)
 
 		setItemType(res.data[0])
 	    }catch(err){
