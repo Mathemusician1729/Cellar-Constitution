@@ -149,7 +149,6 @@ Volunteers can only view shifts that they are assigned to.
 ### Inventory
 ### Logs
 ### Recipes
-### Request Shifts
 ### My Account
 You can edit your personal information such as name and contact information (email, phone, address), as well as change your current password. Make sure to click `Save Changes` if you have made any edits to your account information.
 
