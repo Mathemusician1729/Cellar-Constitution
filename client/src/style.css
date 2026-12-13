@@ -10,6 +10,13 @@ input{
     display: flex;
     align-items: left;
     text-align: left;
+
+    resize: auto;
+}
+
+div {
+  resize: auto;
+
 }
 
 .delete{
@@ -77,3 +84,4 @@ th, td{
     display: flex;
     gap: 10px;
 }
+

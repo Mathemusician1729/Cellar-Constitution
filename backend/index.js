@@ -854,7 +854,7 @@ app.post('/email/send', async (req, res) => {
 // display inventory
 app.get("/inventory", (req,res)=>{
     const q = `
-SELECT SI.batch_id, SI.item_type_name, SI.quantity, IT.unit_quantity, IT.measurement_unit, SI.date_received, IT.perishable, SI.expiration_date
+SELECT SI.batch_id, SI.item_type_name, SI.quantity, SI.storage_name, IT.unit_quantity, IT.measurement_unit, SI.date_received, IT.perishable, SI.expiration_date
 FROM stored_item AS SI, item_type AS IT
 WHERE SI.item_type_name = IT.type_name
 `

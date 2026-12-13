@@ -29,14 +29,14 @@ VALUES ('peanuts', 'nuts'),
 ('apple', 'GF'),
 ('apple', 'V');
 
-INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date)
-VALUES('apple', 3, "2012-12-12", "2038-01-20"),
-('bread', 2, null, null),
-('ice cream', 4, null, null),
-('bread', 5, null, "2026-12-12"),
-('peanuts', 4, null, null),
-('frozen strawberries', 3, "2026-12-15", null),
-('cherries', 1.4, null, null);
+INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date, storage_name)
+VALUES('apple', 3, "2012-12-12", "2038-01-20", 'cellar1'),
+('bread', 2, null, null , null),
+('ice cream', 4, null, null, null),
+('bread', 5, null, "2026-12-12", 'pantry1'),
+('peanuts', 4, null, null, null),
+('frozen strawberries', 3, "2026-12-15", null, 'freezer1'),
+('cherries', 1.4, null, null, 'fridge1');
 
 INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`)
 VALUES ('apple', 'calories', 100, null),
@@ -50,9 +50,3 @@ VALUES ('apple', 'calories', 100, null),
 ('peanuts', 'carbohydrates', 161, 'g'),
 ('peanuts', 'fibre', 85, 'g'),
 ('peanuts', 'fat', 492, 'g');
-
-INSERT INTO stores (batch_id, storage_name, quantity)
-VALUES (1, 'cellar1', null),
-(6, 'freezer1', null),
-(4, 'cellar1', 3),
-(4, 'cellar2', 2);
