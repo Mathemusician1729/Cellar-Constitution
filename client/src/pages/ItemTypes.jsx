@@ -85,9 +85,9 @@ const ItemTypes = () => {
 			    <td>{(itemType.perishable == 1) ? "yes" : "no"}</td>
 	     		    <td>{itemType.storage_type_name == null ? "—" : itemType.storage_type_name}</td>
 			    <td>{getDietaryFlags(itemType.type_name).toString()}</td>
-			    <td><Link to={`/nutrition-facts/${itemType.type_name}`}>Nutrition Facts</Link></td>
+			    <td><Link to={`/staff/nutrition-facts/${itemType.type_name}`}>Nutrition Facts</Link></td>
 			    <td>[used-in link here]</td>
-			    <td><button className="edit"><Link to={`/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
+			    <td><button className="edit"><Link to={`/staff/item-types/edit/${itemType.type_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(itemType.type_name)}>Delete</button></td>	
 	 		</tr>
 		    ))}
@@ -95,9 +95,9 @@ const ItemTypes = () => {
 	    </table>
 
 	    <div className="navButtons">
-		<button className="navButton"><Link to="/item-types/add">Add new item type</Link></button>
-		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
-		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+		<button className="navButton"><Link to="/staff/item-types/add">Add new item type</Link></button>
+		<button className="navButton"><Link to="/staff/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/staff/inventory">Back to inventory</Link></button>
 	    </div>
 	    
 	</div> )	    

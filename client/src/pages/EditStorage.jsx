@@ -15,8 +15,8 @@ const EditStorage = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[3])
-    const storage_name = location.pathname.split("/")[3]
+    //console.log(location.pathname.split("/")[4])
+    const storage_name = location.pathname.split("/")[4]
 
     useEffect(()=>{
 	const fetchStorage = async () =>{
@@ -35,7 +35,7 @@ const EditStorage = () => {
 	e.preventDefault()
 	try{
 	    await axios.put("http://localhost:8080/storages/"+storage_name, storage)
-	    navigate("/storages")
+	    navigate("/staff/storages")
 	}
 	catch(err){
 	    console.log(err)

@@ -16,7 +16,7 @@ const AddItem = () => {
 	e.preventDefault()
 	try{
 	    await axios.post("http://localhost:8080/inventory", storedItem)
-	    navigate("/inventory")
+	    navigate("/staff/inventory")
 	}
 	catch(err){
 	    console.log(err)

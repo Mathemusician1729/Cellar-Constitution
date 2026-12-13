@@ -22,8 +22,8 @@ const EditItem = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[3])
-    const batch_id = location.pathname.split("/")[3]
+    //console.log(location.pathname.split("/")[4])
+    const batch_id = location.pathname.split("/")[4]
 
     useEffect(()=>{
 	const fetchItem = async () =>{
@@ -43,7 +43,7 @@ const EditItem = () => {
 	try{
 	    const res = await axios.put("http://localhost:8080/inventory/"+batch_id, item)
 	    console.log(res)
-	    navigate("/inventory")
+	    navigate("/staff/inventory")
 	}
 	catch(err){
 	    console.log(err)

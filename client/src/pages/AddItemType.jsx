@@ -26,7 +26,7 @@ const AddItemType = () => {
 		const data = {item_type_name: itemType.type_name, dietary_flag: df[i]}
 		await axios.post("http://localhost:8080/dietary-flags", data)
 	    }
-	    navigate("/item-types")
+	    navigate("/staff/item-types")
 	}
 	catch(err){
 	    console.log(err)

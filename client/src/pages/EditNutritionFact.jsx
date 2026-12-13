@@ -19,8 +19,8 @@ const EditNutritionFact = () => {
     const location = useLocation()
 
     //console.log(location.pathname.split("/")[2])
-    const item_type_name = location.pathname.split("/")[2]
-    const nutrient_value = location.pathname.split("/")[3]
+    const item_type_name = location.pathname.split("/")[3]
+    const nutrient_value = location.pathname.split("/")[4]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -62,7 +62,7 @@ const EditNutritionFact = () => {
 	try{
 	    const res = await axios.put("http://localhost:8080/nutrition-facts/"+item_type_name+"/"+nutrient_value, nutritionFact)
 	    console.log(res)
-	    navigate("/nutrition-facts/"+item_type_name)
+	    navigate("/staff/nutrition-facts/"+item_type_name)
 	}
 	catch(err){
 	    console.log(err)

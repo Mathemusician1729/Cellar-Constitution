@@ -21,8 +21,8 @@ const EditItemType = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[3])
-    const type_name = location.pathname.split("/")[3]
+    //console.log(location.pathname.split("/")[4])
+    const type_name = location.pathname.split("/")[4]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -65,7 +65,7 @@ const EditItemType = () => {
 		    await axios.post("http://localhost:8080/dietary-flags", data)
 		}
 	    }
-	    navigate("/item-types")
+	    navigate("/staff/item-types")
 	}
 	catch(err){
 	    console.log(err)

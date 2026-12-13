@@ -46,16 +46,16 @@ const StorageTypes = () => {
 			<tr className="storageType" key={storageType.type_name}>
 	      		    <th scope="row">{storageType.type_name}</th>
 	      		    <td>{storageType.temperature}°C</td>
-			    <td><button className="edit"><Link to={`/storage-types/edit/${storageType.type_name}`}>Update</Link></button></td>
+			    <td><button className="edit"><Link to={`/staff/storage-types/edit/${storageType.type_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storageType.type_name)}>Delete</button></td>
 	 		</tr>
 		    ))}
 		</tbody>
 	    </table>
 	    <div className="navButtons">
-		<button className="navButton"><Link to="/storage-types/add">Add new storage type</Link></button>
-		<button className="navButton"><Link to="/storages">View storages</Link></button>
-		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+		<button className="navButton"><Link to="/staff/storage-types/add">Add new storage type</Link></button>
+		<button className="navButton"><Link to="/staff/storages">View storages</Link></button>
+		<button className="navButton"><Link to="/staff/inventory">Back to inventory</Link></button>
 	    </div>
 	</div> )	    
 };

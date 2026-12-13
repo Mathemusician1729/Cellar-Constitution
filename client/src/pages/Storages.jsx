@@ -52,7 +52,7 @@ const Storages = () => {
 			    <td>{storage.temperature}°C</td>
 			    <td>{storage.capacity}</td>
 	     		    <td>{storage.location}</td>
-			    <td><button className="edit"><Link to={`/storages/edit/${storage.storage_name}`}>Update</Link></button></td>
+			    <td><button className="edit"><Link to={`/staff/storages/edit/${storage.storage_name}`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(storage.storage_name)}>Delete</button></td>	    
 	 		</tr>
 		    ))}
@@ -60,9 +60,9 @@ const Storages = () => {
 	    </table>
 	    <div className="navButtons">
 		
-		<button className="navButton"><Link to="/storages/add">Add new storage</Link></button>
-		<button className="navButton"><Link to="/storage-types">View storage types</Link></button>
-		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+		<button className="navButton"><Link to="/staff/storages/add">Add new storage</Link></button>
+		<button className="navButton"><Link to="/staff/storage-types">View storage types</Link></button>
+		<button className="navButton"><Link to="/staff/inventory">Back to inventory</Link></button>
 	    </div>
 	    
 	</div> )	    

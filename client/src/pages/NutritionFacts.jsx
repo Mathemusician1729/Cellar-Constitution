@@ -18,8 +18,8 @@ const NutritionFacts = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[2])
-    const item_type_name = location.pathname.split("/")[2]
+    //console.log(location.pathname.split("/")[3])
+    const item_type_name = location.pathname.split("/")[3]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -70,16 +70,16 @@ const NutritionFacts = () => {
 			    <th scope="row">{nutritionFact.nutrient_type}</th>
 			    <td>{nutritionFact.quantity}</td>
 			    <td>{nutritionFact.measurement_unit}</td>
-			    <td><button className="edit"><Link to={`/nutrition-facts/${itemType.type_name}/${nutritionFact.nutrient_type}/edit`}>Update</Link></button></td>
+			    <td><button className="edit"><Link to={`/staff/nutrition-facts/${itemType.type_name}/${nutritionFact.nutrient_type}/edit`}>Update</Link></button></td>
 			    <td><button className="delete" onClick={()=>handleDelete(nutritionFact.nutrient_type)}>Delete</button></td>
 			</tr>
 		    ))}
 		</tbody>
 	    </table>
 	    <div className="navButtons">
-		<button className="navButton"><Link to={`/nutrition-facts/${itemType.type_name}/add`}>Add new nutrition fact for {itemType.type_name}</Link></button>
-		<button className="navButton"><Link to="/item-types">View item types</Link></button>
-		<button className="navButton"><Link to="/inventory">Back to inventory</Link></button>
+		<button className="navButton"><Link to={`/staff/nutrition-facts/${itemType.type_name}/add`}>Add new nutrition fact for {itemType.type_name}</Link></button>
+		<button className="navButton"><Link to="/staff/item-types">View item types</Link></button>
+		<button className="navButton"><Link to="/staff/inventory">Back to inventory</Link></button>
 	    </div>
 	</div>
     )

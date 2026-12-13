@@ -18,8 +18,8 @@ const AddNutritionFact = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[2])
-    const item_type_name = location.pathname.split("/")[2]
+    //console.log(location.pathname.split("/")[3])
+    const item_type_name = location.pathname.split("/")[3]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -47,7 +47,7 @@ const AddNutritionFact = () => {
 	e.preventDefault()
 	try{
 	    await axios.post("http://localhost:8080/nutrition-facts/"+item_type_name, nutritionFact)
-	    navigate("/nutrition-facts/"+item_type_name)
+	    navigate("/staff/nutrition-facts/"+item_type_name)
 	}
 	catch(err){
 	    console.log(err)
