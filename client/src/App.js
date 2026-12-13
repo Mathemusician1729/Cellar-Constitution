@@ -44,7 +44,6 @@ import AddRecipe from "./pages/recipes/AddRecipe";
 // Volunteer
 import VolunteerCalendar from "./pages/volunteer/VolunteerCalendar";
 import VolunteerHome from "./pages/volunteer/VolunteerHome";
-import VolunteerHours from "./pages/volunteer/Hours";
 import VolunteerSignup from "./pages/volunteer/VolunteerSignUp";
 
 // Admin

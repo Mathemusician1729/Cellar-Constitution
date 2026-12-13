@@ -59,20 +59,6 @@ const ContactPage = () => {
         }
     }
 
-    const handleDelete = async () => {
-        if (!selected?.external_id) return
-        if (!window.confirm(`Delete ${selected.name}?`)) return
-
-        try {
-            await axios.delete(`${API}/${selected.external_id}`)
-            setSelected(null)
-            await loadContacts()
-        } catch (err) {
-            console.log(err)
-            alert(err.response?.data?.error || err.response?.data?.sqlMessage || 'Could not delete contact')
-        }
-    }
-
   return (
     <div>
       <title>Contacts | Cellar Constitution</title>
@@ -193,9 +179,6 @@ const ContactPage = () => {
               <div>
                 <button type="button" onClick={() => setSelected(null)}>Cancel</button>
                 <button type="submit">Save changes</button>
-                {selected.external_id && ( // open delete button only on an existing entry (if it has a external_id)
-                  <button type="button" onClick={handleDelete}>Delete</button>
-                )}
               </div>
           </form>
       )}

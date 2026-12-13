@@ -5,6 +5,7 @@ import themePlugin from '@fullcalendar/react/themes/classic'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
 import timeGridPlugin from '@fullcalendar/react/timegrid'
 import interactionPlugin from '@fullcalendar/react/interaction'
+import { getUserId } from '../../auth'
 
 import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
@@ -12,31 +13,26 @@ import '@fullcalendar/react/themes/classic/palette.css'
 
 const API = 'http://localhost:8080'
 
-// variable to store features for an empty shift
-const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: '', manager: ''}
-const locations = ['Main Warehouse', 'Front Desk', 'Community Kitchen', 'Delivery Van'] // placeholder locations
-
 const Calendar = () => {
   // use states
   const calendarRef = useRef(null)
   const [searchDate, setSearchDate] = useState('')
   const [events, setEvents] = useState([])
-  const [addShift, setAddShift] = useState(emptyShift)
   const [selectShift, setSelectShift] = useState(null)
-  const [staff, setStaff] = useState([])
-  const [volunteers, setVolunteers] = useState([])
 
   useEffect(() => {
     const loadCalendar = async () => {
       try {
-            const [shiftResponse, staffResponse, volunteerResponse] = await Promise.all([
-                axios.get(`${API}/shifts`),
-                axios.get(`${API}/staff`),
-                axios.get(`${API}/volunteer`),
-            ])
+            const identifier = getUserId()
+            if (!identifier) {
+                setEvents([])
+                return
+            }
 
-              setStaff(staffResponse.data)
-              setVolunteers(volunteerResponse.data)
+            const shiftResponse = await axios.get(
+                `${API}/shifts/volunteer/${encodeURIComponent(identifier)}`
+            )
+
               setEvents(shiftResponse.data.map((shift) => ({
                   id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
                   title: shift.role,
@@ -65,10 +61,6 @@ const Calendar = () => {
         calendarRef.current.getApi().gotoDate(searchDate)
     }
 
-    const handleChange = (e) => {
-        setAddShift({ ...addShift, [e.target.name]: e.target.value })
-    }
-
     // handles opening the calendar block to view more shift details
     const handleEventClick = (info) => {
         const date = info.event.start
@@ -95,10 +87,7 @@ const Calendar = () => {
             </div>
         )
     }
-
-    // get counter for current # of volunteers signed up for a shift
-    const volunteerCount = addShift.volunteers.split(',').map((v) => v.trim()).filter(Boolean).length
-
+    
     // get actual calendar
     return (
         <div>
