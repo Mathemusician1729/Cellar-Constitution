@@ -139,6 +139,8 @@ function App() {
             <Route index element={<VolunteerHome />} />
             <Route path="calendar" element={<VolunteerCalendar />} />
 	    <Route path="hours" element={<VolunteerHours />} />
+            <Route path="logs" element={<ViewLogs />} />
+            <Route path="recipes" element={<Recipes />} />
             <Route path="account" element={<MyAccount />} />
             </Route>
 

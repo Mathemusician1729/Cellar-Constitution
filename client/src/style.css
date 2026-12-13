@@ -85,3 +85,481 @@ th, td{
     gap: 10px;
 }
 
+.cc-page {
+    color: #4a4548;
+    background: #eeeeee;
+    min-height: 100vh;
+    padding: 40px 48px;
+    width: 1100px;
+    max-width: calc(100vw - 200px);
+    box-sizing: border-box;
+}
+
+.cc-page * {
+    box-sizing: border-box;
+}
+
+.cc-page .logs-filters {
+    display: grid;
+    grid-template-columns: 170px 170px 180px 1fr;
+    gap: 14px;
+    align-items: end;
+    margin: 28px 0 0;
+}
+
+.cc-page .logs-filters label {
+    font-size: 16px;
+}
+
+.cc-page .logs-filters input, .cc-page .logs-filters select {
+    height: 46px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.cc-page fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.cc-page legend {
+    padding: 0;
+}
+
+.cc-page ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.cc-page hgroup, .cc-page form {
+    margin: 0;
+}
+
+.cc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 28px;
+    gap: 24px;
+}
+
+.cc-header > nav, .cc-header > button {
+    flex-shrink: 0;
+}
+
+.cc-header > nav {
+    flex-wrap: nowrap;
+}
+
+.cc-role {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.cc-role .staff { color: #3aaa1f; }
+.cc-role .admin { color: #7a2fe0; }
+.cc-role .volunteer { color: #d4a52a; }
+
+.cc-title {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.05;
+    margin: 0;
+}
+
+.cc-subtitle {
+    font-size: 22px;
+    color: #6b6669;
+    margin: 10px 0 0;
+}
+
+.cc-header + nav {
+    margin: -22px 0 28px;
+}
+
+.cc-back {
+    display: inline-block;
+    margin-top: 8px;
+    color: #f0387a;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cc-card {
+    background: white;
+    border: 1px solid #c9c9c9;
+    border-radius: 24px;
+    padding: 36px 40px;
+    margin-bottom: 28px;
+}
+
+.cc-card h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 14px;
+}
+
+.cc-page .cc-section-label {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 24px 0 8px;
+}
+
+.cc-hint {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0 0 12px;
+}
+
+.cc-page table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+}
+
+.deduction-layout {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+}
+
+.recipes-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 32px;
+    align-items: start;
+}
+
+.cc-fields {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 56px;
+}
+
+.cc-page label {
+    display: grid;
+    gap: 6px;
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.cc-page input, .cc-page select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 16px;
+    color:#4a4548;
+    padding: 12px 14px;
+    border: 1px solid #a9a9a9;
+    border-radius: 10px;
+    background: white;
+}
+
+.cc-page select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: white;
+    padding-right: 40px;
+}
+
+.cc-page input::placeholder {
+    color: #a9a9a9;
+}
+
+.cc-page button, .cc-page a {
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cc-btn-primary {
+    background: #4d94f5;
+    color: white;
+    border: 1px solid #4d94f5;
+    border-radius: 10px;
+    padding: 14px 36px;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.cc-btn-outline {
+    background: white;
+    color: #f0387a;
+    border: 1px solid #bdbdbd;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.cc-btn-danger {
+    background: #fde3e6;
+    color: #f0387a;
+    border: 1px solid #f0387a;
+    border-radius: 10px;
+    padding: 12px 32px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.cc-btn-small {
+    background: white;
+    color: #f0387a;
+    border: 1px solid #d0d0d0;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cc-row-btns {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.cc-tab {
+    background: white;
+    color: #f0387a;
+    border: 1px solid #bdbdbd;
+    border-radius: 10px;
+    padding: 12px 28px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.cc-type {
+    background: white;
+    color:#4a4548;
+    border: 1px solid #a9a9a9;
+    border-radius: 10px;
+    padding: 14px 26px;
+    font-size: 17px;
+}
+
+.cc-tab.selected, .cc-type.selected {
+    background: #c4e3fb;
+    color:#4a4548;
+    border-color: #4a90e2;
+}
+
+.cc-page th, .cc-page td{
+    border: none;
+    border-bottom: 1px solid #e4e4e4;
+    text-align: left;
+    padding: 18px 8px;
+    font-size: 16px;
+}
+
+.cc-page th {
+    font-weight: 600;
+    padding-top: 8px;
+}
+
+.cc-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+}
+.cc-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: white;
+}
+
+.deduction-items {
+    border: 1px solid #a9a9a9;
+    border-radius: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.deduction-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid #e4e4e4;
+    font-size: 16px;
+}
+
+.deduction-item:last-child {
+    border-bottom: none;
+}
+
+.deduction-item p {
+    margin: 0;
+}
+
+.deduction-item b {
+    display: block;
+}
+
+.deduction-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.deduction-step button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #a9a9a9;
+    border-radius: 8px;
+    background: white;
+    color: #f0387a;
+    font-size: 16px;
+}
+
+.deduction-step output {
+    min-width: 24px;
+    text-align: center;
+    color: #f0387a;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.deduction-summary {
+    display: flex;
+    flex-direction: column;
+}
+
+.deduction-summary .cc-btn-primary {
+    margin-top: auto;
+    width: 100%;
+}
+
+.recipes-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: white;
+    border: 1px solid #a9a9a9;
+    border-radius: 8px;
+    padding: 14px 12px;
+    margin-bottom: 10px;
+    font-size: 17px;
+    color: #4a4548;
+}
+
+.recipes-list li:last-child .recipes-item {
+    margin-bottom: 0;
+}
+
+.recipes-item.selected {
+    background: #c4e3fb;
+    border-color: #4a90e2;
+}
+
+.recipes-item small {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #f0387a;
+}
+
+.recipes-detail-header h2 { 
+    font-size: 28px;
+    margin: 0;
+}
+
+.recipes-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.cc-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.cc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #c4e3fb;
+    border: 1px solid #4a90e2;
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.cc-pill button {
+    border: none;
+    background: none;
+    color: #6b6669;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+}
+
+.addrecipe-ingredients {
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 6px;
+    margin-bottom: 8px;
+}
+
+.addrecipe-ingredient {
+    display: grid;
+    grid-template-columns: 1fr 120px auto;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.addrecipe-flag-input {
+    display: flex;
+    gap: 12px;
+    max-width: 520px;
+}
+
+.cc-error {
+    color: #f0387a;
+    font-weight: 600;
+}
+
+.cc-success {
+    color: #3aaa1f;
+    font-weight: 600;
+}
+
+.account-delete {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 40px;
+}
+
+.account-delete h2 {
+    margin: 0;
+}
+
+.account-delete p {
+    margin: 4px 0 0;
+    font-size: 15px;
+}
