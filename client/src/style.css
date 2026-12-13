@@ -92,6 +92,31 @@ th, td{
     box-sizing: border-box;
 }
 
+.cc-page .logs-filters {
+    display: grid;
+    grid-template-columns: 170px 170px 180px 1fr;
+    gap: 14px;
+    align-items: end;
+    margin: 28px 0 0;
+}
+
+.cc-page .logs-filters label {
+    font-size: 16px;
+}
+
+.cc-page .logs-filters input, .cc-page .logs-filters select {
+    height: 46px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 .cc-page fieldset {
     border: none;
     padding: 0;
@@ -118,6 +143,15 @@ th, td{
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 28px;
+    gap: 24px;
+}
+
+.cc-header > nav, .cc-header > button {
+    flex-shrink: 0;
+}
+
+.cc-header > nav {
+    flex-wrap: nowrap;
 }
 
 .cc-role {

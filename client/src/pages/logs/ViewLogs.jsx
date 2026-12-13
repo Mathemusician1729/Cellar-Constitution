@@ -11,6 +11,10 @@ const ViewLogs = () => {
   const [itemDonations, setItemDonations] = useState([]);
   const [monetaryDonations, setMonetaryDonations] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [type, setType] = useState("All");
+  const [contact, setContact] = useState("");
 
   useEffect(() => {
     const fetchLog = async (address, setter) => {
@@ -46,6 +50,58 @@ const ViewLogs = () => {
     })),
   ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
+  const TYPES = {
+    Donations: ["Item", "Money"],
+    Deductions: ["Distributed", "Discarded", "Used in recipe"],
+    Purchases: [],
+  };
+
+  const getDay = (value) => {
+    const d = new Date(value);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const filterMatch = (date, rowType, person) => {
+    const day = getDay(date);
+    if (from !== "" && day < from) {
+      return false;
+    }
+    if (to !== "" && day > to) {
+      return false;
+    }
+    if (type !== "All" && rowType !== type) {
+      return false;
+    }
+    if (
+      !String(person ?? "")
+        .toLowerCase()
+        .includes(contact.trim().toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  const showDonations = donations.filter((d) =>
+    filterMatch(d.date, d.type, d.donor),
+  );
+  const showDeductions = deductions.filter((d) =>
+    filterMatch(d.timestamp, d.type, d.detail),
+  );
+  const showPurchases = purchases.filter((d) =>
+    filterMatch(d.date_purchased, "All", d.detail),
+  );
+  const showRows = {
+    Donations: showDonations,
+    Deductions: showDeductions,
+    Purchases: showPurchases,
+  }[tab];
+
+  const openTab = (name) => {
+    setTab(name);
+    setType("All");
+  };
+
   const tabClass = (name) => (tab === name ? "cc-tab selected" : "cc-tab");
 
   const tabButton = (name) => (
@@ -53,7 +109,7 @@ const ViewLogs = () => {
       role="tab"
       aria-selected={tab === name}
       className={tabClass(name)}
-      onClick={() => setTab(name)}
+      onClick={() => openTab(name)}
     >
       {name}
     </button>
@@ -65,28 +121,32 @@ const ViewLogs = () => {
         <hgroup>
           <p className="cc-role">
             {role === "volunteer" ? (
-                <span className="volunteer">Volunteer</span>
+              <span className="volunteer">Volunteer</span>
             ) : (
-                <>
-                    <span className="staff">Staff</span> / <span className="admin">Admin</span>
-                </>
+              <>
+                <span className="staff">Staff</span> /{" "}
+                <span className="admin">Admin</span>
+              </>
             )}
           </p>
           <h1 className="cc-title">Logs</h1>
           <p className="cc-subtitle">
-            Search and filter past {isStaff ? "donations, deductions, and purchases." : "donations and deductions."}
+            Search and filter past{" "}
+            {isStaff
+              ? "donations, deductions, and purchases."
+              : "donations and deductions."}
           </p>
         </hgroup>
 
         {isStaff && (
-            <nav className="cc-row-btns">
-                <Link className="cc-btn-outline" to="/staff/logs/donation">
-                    Log donation / purchase
-                </Link>
-                <Link className="cc-btn-outline" to="/staff/logs/deduction">
-                    Log deduction
-                </Link>
-            </nav>
+          <nav className="cc-row-btns">
+            <Link className="cc-btn-outline" to="/staff/logs/donation">
+              Log donation / purchase
+            </Link>
+            <Link className="cc-btn-outline" to="/staff/logs/deduction">
+              Log deduction
+            </Link>
+          </nav>
         )}
       </header>
 
@@ -96,6 +156,57 @@ const ViewLogs = () => {
           {tabButton("Deductions")}
           {isStaff && tabButton("Purchases")}
         </div>
+
+        <fieldset className="logs-filters">
+          <legend className="visually-hidden">Filter logs</legend>
+          <label>
+            From
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={e=>setFrom(e.target.value)}
+            />
+          </label>
+
+          <label>
+            To
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={e=>setFrom(e.target.value)}
+            />
+          </label>
+
+          {TYPES[tab].length > 0 && (
+            <label>
+              Type
+              <select value={type} onChange={e=>setType(e.target.value)}>
+                <option>All</option>
+                {TYPES[tab].map(t=> (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="logs-filter-contact">
+            Search contact
+            <input
+              type="search"
+              placeholder={
+                tab === "Purchases"
+                  ? "Seller name..."
+                  : tab === "Deductions"
+                    ? "Given to..."
+                    : "Donor name..."
+              }
+              value={contact}
+              onChange={e=>setContact(e.target.value)}
+            />
+          </label>
+        </fieldset>
 
         <div
           className="cc-scroll"
@@ -113,7 +224,7 @@ const ViewLogs = () => {
                 </tr>
               </thead>
               <tbody>
-                {donations.map((d, i) => (
+                {showDonations.map((d, i) => (
                   <tr key={i}>
                     <td>
                       <time dateTime={d.date}>
@@ -141,7 +252,7 @@ const ViewLogs = () => {
                 </tr>
               </thead>
               <tbody>
-                {deductions.map((d, i) => (
+                {showDeductions.map((d, i) => (
                   <tr key={i}>
                     <td>
                       <time dateTime={d.timestamp}>
@@ -170,7 +281,7 @@ const ViewLogs = () => {
                 </tr>
               </thead>
               <tbody>
-                {purchases.map((d, i) => (
+                {showPurchases.map((d, i) => (
                   <tr key={i}>
                     <td>
                       <time dateTime={d.date_purchased}>
@@ -186,6 +297,8 @@ const ViewLogs = () => {
               </tbody>
             </table>
           )}
+
+          {showRows.length === 0 && <p>No entries match these filters</p>}
         </div>
       </section>
     </article>
