@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { getRole } from "../../auth";
 
 const fetchList = async (address, setter) => {
   try {
@@ -16,6 +17,8 @@ const fetchList = async (address, setter) => {
 };
 
 const Recipes = () => {
+  const role = getRole();
+  const isStaff = role === "staff";
   const [recipes, setRecipes] = useState([]);
   const [selected, setSelected] = useState(""); // the selected recipe
   const [ingredients, setIngredients] = useState([]);
@@ -104,13 +107,24 @@ const Recipes = () => {
       <header className="cc-header">
         <hgroup>
           <p className="cc-role">
-            <span className="staff">Staff</span> / <span className="admin">Admin</span>
+            {role === "volunteer" ? (
+              <span className="volunteer">Volunteer</span>
+            ) : (
+              <>
+                <span className="staff">Staff</span> /{" "}
+                <span className="admin">Admin</span>
+              </>
+            )}
           </p>
           <h1 className="cc-title">Recipes</h1>
         </hgroup>
-        <nav>
-          <Link className="cc-btn-primary" to="/staff/recipes/add">+ Add recipe</Link>
-        </nav>
+        {isStaff && (
+          <nav>
+            <Link className="cc-btn-primary" to="/staff/recipes/add">
+              + Add recipe
+            </Link>
+          </nav>
+        )}
       </header>
 
       <div className="recipes-layout">
@@ -121,7 +135,7 @@ const Recipes = () => {
         >
           {recipes.length === 0 && <p>No recipes yet.</p>}
           <ul className="recipes-list">
-            {recipes.map(r=> (
+            {recipes.map((r) => (
               <li key={r.item_type_name}>
                 <button
                   aria-pressed={selected === r.item_type_name}
@@ -146,24 +160,28 @@ const Recipes = () => {
             <>
               <header className="recipes-detail-header">
                 <h2>{selected}</h2>
-                <button className="cc-btn-danger" onClick={deleteRecipe}>
-                  Delete recipe
-                </button>
+                {isStaff && (
+                  <button className="cc-btn-danger" onClick={deleteRecipe}>
+                    Delete recipe
+                  </button>
+                )}
               </header>
 
               {flags.length === 0 ? (
                 <p>No dietary flags.</p>
               ) : (
                 <ul className="cc-pills" aria-label="Dietary flags">
-                  {flags.map(f=> (
+                  {flags.map((f) => (
                     <li className="cc-pill" key={f.dietary_flag}>
                       {f.dietary_flag}
-                      <button
-                        aria-label={`Remove ${f.dietary_flag}`}
-                        onClick={() => removeFlag(f.dietary_flag)}
-                      >
-                        ×
-                      </button>
+                      {isStaff && (
+                        <button
+                          aria-label={`Remove ${f.dietary_flag}`}
+                          onClick={() => removeFlag(f.dietary_flag)}
+                        >
+                          ×
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -176,20 +194,22 @@ const Recipes = () => {
                 <div className="cc-scroll">
                   <table>
                     <tbody>
-                      {ingredients.map(i=> (
+                      {ingredients.map((i) => (
                         <tr key={i.ingredient_name}>
                           <td>{i.ingredient_name}</td>
                           <td>× {i.quantity}</td>
-                          <td style={{ textAlign: "right" }}>
-                            <button
-                              className="cc-btn-small"
-                              onClick={() =>
-                                removeIngredient(i.ingredient_name)
-                              }
-                            >
-                              Remove
-                            </button>
-                          </td>
+                          {isStaff && (
+                            <td style={{ textAlign: "right" }}>
+                              <button
+                                className="cc-btn-small"
+                                onClick={() =>
+                                  removeIngredient(i.ingredient_name)
+                                }
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -197,13 +217,17 @@ const Recipes = () => {
                 </div>
               )}
 
-              {error && <p className="cc-error" role="alert">{error}</p>}
+              {error && (
+                <p className="cc-error" role="alert">
+                  {error}
+                </p>
+              )}
             </>
           )}
         </section>
       </div>
     </article>
-  )
+  );
 };
 
 export default Recipes;

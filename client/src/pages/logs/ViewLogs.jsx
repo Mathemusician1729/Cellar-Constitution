@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { getRole } from "../../auth";
 
 const ViewLogs = () => {
+  const role = getRole();
+  const isStaff = role === "staff";
   const [tab, setTab] = useState("Donations"); // default state
   const [deductions, setDeductions] = useState([]);
   const [itemDonations, setItemDonations] = useState([]);
@@ -29,13 +32,13 @@ const ViewLogs = () => {
   }, []);
 
   const donations = [
-    ...itemDonations.map(d=> ({
+    ...itemDonations.map((d) => ({
       date: d.date_donated,
       donor: d.donor,
       type: "Item",
       details: d.item_type_name + " × " + d.quantity,
     })),
-    ...monetaryDonations.map(d=> ({
+    ...monetaryDonations.map((d) => ({
       date: d.timestamp,
       donor: d.donor,
       type: "Money",
@@ -61,30 +64,37 @@ const ViewLogs = () => {
       <header className="cc-header">
         <hgroup>
           <p className="cc-role">
-            <span className="staff">Staff</span> /{" "}
-            <span className="admin">Admin</span>
+            {role === "volunteer" ? (
+                <span className="volunteer">Volunteer</span>
+            ) : (
+                <>
+                    <span className="staff">Staff</span> / <span className="admin">Admin</span>
+                </>
+            )}
           </p>
           <h1 className="cc-title">Logs</h1>
           <p className="cc-subtitle">
-            Search and filter past donations, deductions, and purchases.
+            Search and filter past {isStaff ? "donations, deductions, and purchases." : "donations and deductions."}
           </p>
         </hgroup>
 
-        <nav className="cc-row-btns">
-          <Link className="cc-btn-outline" to="/staff/logs/donation">
-            Log donation / purchase
-          </Link>
-          <Link className="cc-btn-outline" to="/staff/logs/deduction">
-            Log deduction
-          </Link>
-        </nav>
+        {isStaff && (
+            <nav className="cc-row-btns">
+                <Link className="cc-btn-outline" to="/staff/logs/donation">
+                    Log donation / purchase
+                </Link>
+                <Link className="cc-btn-outline" to="/staff/logs/deduction">
+                    Log deduction
+                </Link>
+            </nav>
+        )}
       </header>
 
       <section className="cc-card">
         <div className="cc-row-btns" role="tablist">
           {tabButton("Donations")}
           {tabButton("Deductions")}
-          {tabButton("Purchases")}
+          {isStaff && tabButton("Purchases")}
         </div>
 
         <div
@@ -148,7 +158,7 @@ const ViewLogs = () => {
             </table>
           )}
 
-          {tab === "Purchases" && (
+          {isStaff && tab === "Purchases" && (
             <table>
               <thead>
                 <tr>
