@@ -1,7 +1,9 @@
 import express from "express"
 import mysql from "mysql2"
 import cors from "cors"
-import nodemailer from "nodemailer"
+import nodemailer from "nodemailer" // required for mailing
+import crypto from 'crypto' // required for passwords
+
 
 const app = express()
 
@@ -21,6 +23,39 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 });
 
+// ========================= passwords ===========================
+app.post("/login", async (req, res) => {
+    const role = req.body.role
+    const email = req.body.email
+    const password = req.body.password
+
+    // query password, based on role
+    const p = db.promise()
+    const account = await p.query(
+        `SELECT
+            ic.internal_id,
+            ic.email,
+            ic.sha256sum,
+            ic.salt,
+            CASE
+                WHEN a.internal_id IS NOT NULL THEN 'admin'
+                WHEN s.internal_id IS NOT NULL THEN 'staff'
+                WHEN v.internal_id IS NOT NULL THEN 'volunteer'
+                ELSE NULL
+            END AS account_role
+            FROM internal_contact ic
+            LEFT JOIN admin a ON a.internal_id = ic.internal_id
+            LEFT JOIN staff s ON s.internal_id = ic.internal_id
+            LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
+            WHERE LOWER(ic.email) = LOWER(?)
+            LIMIT 1`,
+        [email]
+    )
+
+    const hash = crypto.createHash("sha256").update(account.salt + password).digest('hex')
+    return res.json({internal_id: account.internal_id, email: account.email, role: account.account_role})
+});
+
 // ========================= dashboards ===========================
 // staff dashboard 
 app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items for staff
@@ -37,69 +72,70 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         JOIN stored_item si ON si.batch_id = sf.batch_id
         WHERE si.quantity > 0
             AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
-                    )
+    )
 
     // total money donated this month
     const [[money]] = await p.query(`
         SELECT SUM(amount) AS monthTotal
         FROM monetary_donation
         WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
-                    )
+    )
 
     // item donations this month
     const [[items]] = await p.query(`
-    SELECT COUNT(*) AS monthCount
-    FROM item_donated
-    WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`)
+        SELECT COUNT(*) AS monthCount
+        FROM item_donated
+        WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`
+    )
 
     // volunteer hours total across x volunteers
     const [[hours]] = await p.query(`
-    SELECT
-        SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
-        COUNT(DISTINCT v_id) AS volunteers
-    FROM scheduled_for
-    WHERE YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
-        AND date <= CURDATE()`
-                    )
+        SELECT
+            SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
+            COUNT(DISTINCT v_id) AS volunteers
+        FROM scheduled_for
+        WHERE YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())
+            AND date <= CURDATE()`
+    )
 
     // today's shifts with how many volunteers are signed up and the supervisor name
     const [todaysShifts] = await p.query(`
-    SELECT
-        vs.task_name AS role,
-        TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
-        TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
-        vs.location,
-        c.name AS manager,
-        COUNT(sf.v_id) AS volunteers
-    FROM volunteer_shift vs
-    LEFT JOIN scheduled_for sf
-        ON sf.task_name = vs.task_name
-        AND sf.date = vs.date
-        AND sf.start_timestamp = vs.start_timestamp
-        AND sf.end_timestamp = vs.end_timestamp
-        AND sf.location = vs.location
-    LEFT JOIN internal_contact ic ON ic.internal_id = vs.manager_id
-    LEFT JOIN contact c ON c.email = ic.email
-    WHERE vs.date = CURDATE()
-    GROUP BY vs.task_name, vs.date, vs.start_timestamp, vs.end_timestamp, vs.location, c.name
-    ORDER BY vs.start_timestamp`
-)
+        SELECT
+            vs.task_name AS role,
+            TIME_FORMAT(vs.start_timestamp, '%H:%i') AS start_time,
+            TIME_FORMAT(vs.end_timestamp, '%H:%i') AS end_time,
+            vs.location,
+            c.name AS manager,
+            COUNT(sf.v_id) AS volunteers
+        FROM volunteer_shift vs
+        LEFT JOIN scheduled_for sf
+            ON sf.task_name = vs.task_name
+            AND sf.date = vs.date
+            AND sf.start_timestamp = vs.start_timestamp
+            AND sf.end_timestamp = vs.end_timestamp
+            AND sf.location = vs.location
+        LEFT JOIN internal_contact ic ON ic.internal_id = vs.manager_id
+        LEFT JOIN contact c ON c.email = ic.email
+        WHERE vs.date = CURDATE()
+        GROUP BY vs.task_name, vs.date, vs.start_timestamp, vs.end_timestamp, vs.location, c.name
+        ORDER BY vs.start_timestamp`
+    )
 
     // list of items expiring soon (within the week)
     const [expiringSoon] = await p.query(`
-    SELECT
-        si.batch_id,
-        si.item_type_name AS item,
-        si.quantity,
-        GROUP_CONCAT(DISTINCT st.storage_name ORDER BY st.storage_name SEPARATOR ', ') AS storage,
-        DATEDIFF(sf.expiration_date, CURDATE()) AS days_left
-    FROM stored_food_item sf
-    JOIN stored_item si ON si.batch_id = sf.batch_id
-    LEFT JOIN stores st ON st.batch_id = si.batch_id
-    WHERE si.quantity > 0 AND sf.expiration_date >= CURDATE()
-    GROUP BY si.batch_id, si.item_type_name, si.quantity, sf.expiration_date
-    ORDER BY sf.expiration_date`
-                    )
+        SELECT
+            si.batch_id,
+            si.item_type_name AS item,
+            si.quantity,
+            GROUP_CONCAT(DISTINCT st.storage_name ORDER BY st.storage_name SEPARATOR ', ') AS storage,
+            DATEDIFF(sf.expiration_date, CURDATE()) AS days_left
+        FROM stored_food_item sf
+        JOIN stored_item si ON si.batch_id = sf.batch_id
+        LEFT JOIN stores st ON st.batch_id = si.batch_id
+        WHERE si.quantity > 0 AND sf.expiration_date >= CURDATE()
+        GROUP BY si.batch_id, si.item_type_name, si.quantity, sf.expiration_date
+        ORDER BY sf.expiration_date`
+    )
 
     // return requested dashboard items as a json
     return res.json({
@@ -385,7 +421,7 @@ app.post("/shifts", async (req, res) => {
         .filter((id) => Number.isInteger(id) && id > 0))]
 
     for (const volunteerId of ids) {
-        const [[volunteer]] = await p.query(
+        await p.query(
             "SELECT internal_id FROM volunteer WHERE internal_id = ?",
             [volunteerId]
         )
