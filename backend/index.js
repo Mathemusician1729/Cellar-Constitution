@@ -2,7 +2,6 @@ import express from "express"
 import mysql from "mysql2"
 import cors from "cors"
 import nodemailer from "nodemailer"
-import { withDayOfWeek } from "temporal-polyfill/fns/ZonedDateTime"
 
 const app = express()
 
@@ -361,14 +360,10 @@ app.post("/shifts", async (req, res) => {
     )
 
     if (manager_id) {
-        const [[manager]] = await p.query(
+        await p.query(
             "SELECT internal_id FROM staff WHERE internal_id = ?",
             [Number(manager_id)]
         )
-        if (!manager) {
-            await p.rollback()
-            return res.status(400).json({ error: "Manager must be a staff member" })
-        }
     }
 
     await p.query(`
@@ -394,10 +389,6 @@ app.post("/shifts", async (req, res) => {
             "SELECT internal_id FROM volunteer WHERE internal_id = ?",
             [volunteerId]
         )
-        if (!volunteer) {
-            await p.rollback()
-            return res.status(400).json({ error: `Volunteer ${volunteerId} does not exist` })
-        }
 
         await p.query(`
             INSERT INTO scheduled_for
@@ -483,6 +474,8 @@ app.get("/external-contacts", (req,res)=>{
         ec.external_id,
         ec.name,
         h.household_size,
+        mc.contact_external_id AS main_contact_id,
+        mc_ec.name AS main_contact_name,
         CASE
             WHEN h.household_id IS NOT NULL THEN 'Household'
             WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
@@ -496,6 +489,8 @@ app.get("/external-contacts", (req,res)=>{
     LEFT JOIN supplier s ON ec.external_id = s.supplier_id
     LEFT JOIN donor d ON ec.external_id = d.donor_id
     LEFT JOIN external_org o ON ec.external_id = o.org_id
+    LEFT JOIN main_contact_ext mc ON mc.org_external_id = ec.external_id
+    LEFT JOIN external_contact mc_ec ON mc_ec.external_id = mc.contact_external_id
     `
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -511,7 +506,7 @@ app.post("/external-contacts", async (req, res) => {
 
 	// insert into contact first
 	await p.query(
-            "INSERT INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
+            "INSERT IGNORE INTO contact (email, phone_number, name, address, email_opt_out) VALUES (?, ?, ?, ?, ?)",
             [email, phone_number, name, address, email_opt_out]
 	);
 
@@ -579,7 +574,7 @@ app.post("/external-contacts", async (req, res) => {
 
 // update contact
 app.put("/external-contacts/:id", async (req, res) => {
-    const { name, email, phone_number, address, email_opt_out } = req.body
+    const { name, email, phone_number, address, email_opt_out, type, household_size } = req.body
     const p = db.promise()
     await p.beginTransaction()
 
@@ -607,6 +602,62 @@ app.put("/external-contacts/:id", async (req, res) => {
             WHERE ec.external_id = ?`,
         [name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
     )
+
+    // change types
+    if (type !== 'Household') {
+        await p.query("DELETE FROM household WHERE household_id = ?", [req.params.id])
+    }
+
+    if (type !== 'Household' && type !== 'Organization') {
+        await p.query(
+            "DELETE FROM main_contact_ext WHERE org_external_id = ? OR contact_external_id = ?",
+            [req.params.id, req.params.id]
+        )
+
+        await p.query(
+            "DELETE FROM has_contacts_ext WHERE org_external_id = ? OR contact_external_id = ?",
+            [req.params.id, req.params.id]
+        )
+
+        await p.query(
+            "DELETE FROM household WHERE household_id = ?",
+            [req.params.id]
+        )
+
+        await p.query(
+            "DELETE FROM external_org WHERE org_id = ?",
+            [req.params.id]
+        )
+    }
+    if (type !== 'Donor') {
+        await p.query("DELETE FROM donor WHERE donor_id = ?", [req.params.id])
+    }
+    if (type !== 'Supplier') {
+        await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
+    }
+    
+    // add 
+    if (type === 'Donor') {
+        await p.query("INSERT IGNORE INTO donor (donor_id) VALUES (?)", [req.params.id])
+    }
+    if (type === 'Supplier') {
+        await p.query("INSERT IGNORE INTO supplier (supplier_id) VALUES (?)", [req.params.id])
+    }
+    if (type === 'Organization' || type === 'Household') { // a household is also an organization
+        await p.query(
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?) ON DUPLICATE KEY UPDATE org_name = ?",
+            [req.params.id, name, name]
+        )
+    }
+
+    if (type === 'Household') {
+        const size = Number(household_size) >= 1 ? Number(household_size) : 1
+        await p.query(
+            "INSERT INTO household (household_id, household_size) VALUES (?, ?) ON DUPLICATE KEY UPDATE household_size = ?",
+            [req.params.id, size, size]
+        )
+    }
+
     await p.commit()
     return res.json({message: 'Contact Updated'})
 });
@@ -639,6 +690,106 @@ app.delete("/external-contacts/:id", async (req, res) => {
         }
         await p.commit()
         return res.json({message: "Contact deleted", externalId})
+});
+
+// get the organization/households main contact
+app.get("/external-contacts/:id/main-contact", (req, res) => {
+    const q = `
+    SELECT 
+        mc.contact_external_id AS main_contact_id, 
+        ec.name AS main_contact_name
+    FROM main_contact_ext mc
+    JOIN external_contact ec ON ec.external_id = mc.contact_external_id
+    WHERE mc.org_external_id = ?
+    `
+    db.query(q, [req.params.id], (err, data) => {
+        if (err) return res.status(500).json(err)
+        return res.json(data)
+    })
+});
+
+// set/clear an organization/household main contact
+app.put("/external-contacts/:id/main-contact", async (req, res) => {
+    const p = db.promise()
+    await p.beginTransaction()
+
+    const orgId = Number(req.params.id) // get 
+    const contactId = req.body.main_contact_id ? Number(req.body.main_contact_id) : null // get
+
+    // remove current main contact
+    await p.query(
+        'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
+    );
+
+    await p.query(
+        'DELETE FROM has_contacts_ext WHERE org_external_id = ?', [orgId]
+    );
+
+    // if contact is selected, 
+    if (contactId !== null) {
+        await p.query( // query 1
+            "INSERT INTO main_contact_ext (org_external_id, contact_external_id) VALUES (?,?)",
+            [orgId, contactId]
+        );
+
+        await p.query(
+            "INSERT IGNORE INTO has_contacts_ext (org_external_id, contact_external_id) VALUES (?, ?)",
+            [orgId, contactId]
+        );
+    }
+
+    await p.commit();
+    return res.json({message: "Main Contact succesfully saved"})
+});
+
+// get members of an organization or household
+app.get("/external-contacts/:id/members", (req, res) => {
+    const orgId = Number(req.params.id)
+    const q = `
+        SELECT ec.external_id, ec.name, ec.email
+        FROM has_contacts_ext h
+        JOIN external_contact ec ON ec.external_id = h.contact_external_id
+        WHERE h.org_external_id = ?
+        ORDER BY ec.name`
+    db.query(q, [orgId], (err, data) => {
+        if (err) return res.status(500).json(err)
+        return res.json(data)
+    })
+});
+
+// add a member to an organization/household
+app.post("/external-contacts/:id/members", async (req, res) => {
+    const orgId = Number(req.params.id)
+    const contactId = Number(req.body.contact_id)
+    const p = db.promise()
+    await p.query(
+        `INSERT IGNORE INTO has_contacts_ext
+            (org_external_id, contact_external_id)
+            VALUES (?, ?)`,
+        [orgId, contactId]
+    )
+    return res.json({ message: "Member added" })
+});
+
+// delete a member from an organization/household
+app.delete("/external-contacts/:id/members/:contactid", async(req, res) => {
+    const p = db.promise()
+    await p.beginTransaction()
+
+    // delete from main contact table
+    await p.query(
+        "DELETE FROM main_contact_ext WHERE org_external_id = ? AND contact_external_id =?",
+        [req.params.id, req.params.contactid]
+    )
+
+    // delete from has main contact table
+    await p.query(
+        "DELETE FROM has_contacts_ext WHERE org_external_id = ? AND contact_external_id =?",
+        [req.params.id, req.params.contactid]
+    )
+
+    await p.commit()
+    return res.json({message: "Member removed from organization/household"})
 });
 
 // ========================= volunteer ===========================
@@ -710,11 +861,8 @@ app.post("/volunteer", async (req, res) => {
         const [[staffMember]] = await p.query(
             "SELECT internal_id FROM staff WHERE internal_id = ?",
             [Number(supervisor_id)]
-        )
-        if (!staffMember) {
-            await p.rollback()
-            return res.status(400).json({ error: "Supervisor must be a staff member" })
-        }
+        );
+
         assignedSupervisorId = staffMember.internal_id
     } else { // if not (i.e. signup for the first time) then it auto assigns the supervisor with the least number of volunteers
         // this is editable in staff
@@ -726,10 +874,6 @@ app.post("/volunteer", async (req, res) => {
             ORDER BY COUNT(v.internal_id), s.internal_id
             LIMIT 1`)
 
-        if (!supervisorLeastVolunteers) {
-            await p.rollback()
-            return res.status(400).json({ error: "No staff members are available to supervise volunteers" })
-        }
         assignedSupervisorId = supervisorLeastVolunteers.internal_id
     }
 
