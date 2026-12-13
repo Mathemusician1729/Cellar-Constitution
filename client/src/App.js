@@ -15,6 +15,7 @@ import Homepage from "./pages/homepage";
 import HomeLayout from "./pages/HomeLayout";
 import Volunteers from "./pages/Volunteers";
 import Email from "./pages/Email";
+import MyAccount from "./pages/MyAccount";
 
 import Inventory from "./pages/Inventory";
 import AddItem from "./pages/AddItem";
@@ -27,6 +28,10 @@ import EditStorage from "./pages/EditStorage";
 import ItemTypes from "./pages/ItemTypes";
 import AddItemType from "./pages/AddItemType";
 import EditItemType from "./pages/EditItemType";
+
+import NutritionFacts from "./pages/NutritionFacts"
+import AddNutritionFact from "./pages/AddNutritionFact"
+import EditNutritionFact from "./pages/EditNutritionFact"
 
 import StorageTypes from "./pages/StorageTypes";
 import AddStorageType from "./pages/AddStorageType";
@@ -60,49 +65,31 @@ function App() {
             <Route path="/login/:role" element={<Login />} />
             <Route path="/volunteer-signup" element={< VolunteerSignup/>}/>
 
-	/* Delete these later; they are just here so we can develop the pages before the login */
-	/*
-	   <Route path="inventory" element={<Inventory />} />
-            <Route path="inventory/add" element={<AddItem />} />
-            <Route path="inventory/edit/:batch_id" element={<EditItem />} />
-
-            <Route path="storages" element={<Storages />} />
-            <Route path="storages/add" element={<AddStorage />} />
-            <Route path="storages/edit/:storage_name" element={<EditStorage />} />
-
-            <Route path="item-types" element={<ItemTypes />} />
-            <Route path="item-types/add" element={<AddItemType />} />
-            <Route path="item-types/edit/:type_name" element={<EditItemType />} />
-
-            <Route path="storage-types" element={<StorageTypes />} />
-            <Route path="storage-types/add" element={<AddStorageType />} />
-            <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
-	    /*
-
 	{/* admin */}
             <Route
-        path="/admin"
-        element={
+	path="/admin"
+	element={
 		<ProtectedRoute allowedRoles={['admin']}>
-                <HomeLayout />
+		<HomeLayout />
 		</ProtectedRoute>
-        }
+	}
             >
 	    <Route index element={<h1>Admin Dashboard</h1>} />
 	    <Route path="database" element={<Database />} />
 	    <Route path="staff-accounts" element={<StaffAccounts />} />
 	    <Route path="organization" element={<Organization />} />
 	    <Route path="contacts" element={<ContactPageAdmin />} />
+            <Route path="account" element={<MyAccount />} />
             </Route>
 
-        {/* staff */}
+	{/* staff */}
             <Route
-        path="/staff"
-        element={
+	path="/staff"
+	element={
 		<ProtectedRoute allowedRoles={['staff']}>
-                <HomeLayout />
+		<HomeLayout />
 		</ProtectedRoute>
-        }
+	}
             >
             <Route index element={<Home />} />
 	    <Route path="calendar" element={<Calendar />} />
@@ -116,9 +103,10 @@ function App() {
 	    <Route path="recipes" element={<Recipes />} />
             <Route path="recipes/add" element={<AddRecipe />} />
 	    <Route path='email' element={<Email />} />
+            <Route path="account" element={<MyAccount />} />
 
-            <Route path="inventory" element={<Inventory />} />
-            <Route path="inventory/add" element={<AddItem />} />
+	    <Route path="inventory" element={<Inventory />} />
+	    <Route path="inventory/add" element={<AddItem />} />
             <Route path="inventory/edit/:batch_id" element={<EditItem />} />
 
             <Route path="storages" element={<Storages />} />
@@ -132,22 +120,30 @@ function App() {
             <Route path="storage-types" element={<StorageTypes />} />
             <Route path="storage-types/add" element={<AddStorageType />} />
             <Route path="storage-types/edit/:type_name" element={<EditStorageType />} />
+	    
+	    <Route path="nutrition-facts/:item_type_name" element={<NutritionFacts />} />
+	    <Route path="nutrition-facts/:item_type_name/add" element={<AddNutritionFact />} />
+	    <Route path="nutrition-facts/:item_type_name/:nutrient_type/edit" element={<EditNutritionFact />} />
             </Route>
 
-        {/* volunteers */}
+	{/* volunteers */}
             <Route
-        path="/volunteer"
-        element={
+	path="/volunteer"
+	element={
 		<ProtectedRoute allowedRoles={['volunteer']}>
-                <HomeLayout />
+		<HomeLayout />
 		</ProtectedRoute>
-        }
+	}
             >
             <Route index element={<VolunteerHome />} />
             <Route path="calendar" element={<VolunteerCalendar />} />
+	    <Route path="hours" element={<VolunteerHours />} />
+            <Route path="logs" element={<ViewLogs />} />
+            <Route path="recipes" element={<Recipes />} />
+            <Route path="account" element={<MyAccount />} />
             </Route>
 
-        {/* if invalid, redirect to not found page */}
+	{/* if invalid, redirect to not found page */}
             <Route path="*" element={<NotFound />} />
             </Routes>
 	    </BrowserRouter>

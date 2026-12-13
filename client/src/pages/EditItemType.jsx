@@ -21,8 +21,8 @@ const EditItemType = () => {
     const navigate = useNavigate()
     const location = useLocation()
 
-    //console.log(location.pathname.split("/")[3])
-    const type_name = location.pathname.split("/")[3]
+    //console.log(location.pathname.split("/")[4])
+    const type_name = location.pathname.split("/")[4]
 
     useEffect(()=>{
 	const fetchItemType = async () =>{
@@ -62,10 +62,10 @@ const EditItemType = () => {
 		await axios.delete("http://localhost:8080/dietary-flags/"+type_name)
 		for(let i=0; i<df2.length; i++){ // add each new dietary flag the user entered
 		    const data = {item_type_name: type_name, dietary_flag: df2[i]}
-		    await axios.put("http://localhost:8080/dietary-flags", data)
+		    await axios.post("http://localhost:8080/dietary-flags", data)
 		}
 	    }
-	    navigate("/item-types")
+	    navigate("/staff/item-types")
 	}
 	catch(err){
 	    console.log(err)
@@ -100,7 +100,7 @@ const EditItemType = () => {
 	<div className='form'>
 	    <h1>Edit Item Type: {itemType.type_name}</h1>
 	    <p> Unit Quantity: 
-		<input type="number" placeholder={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
+		<input type="number" defaultValue={itemType.unit_quantity} onChange={handleChange} name="unit_quantity"/>
 	    <input type="text" placeholder={itemType.measurement_unit === null ? itemType.type_name : itemType.measurement_unit} onChange={handleChange} name="measurement_unit"/></p>
 	    <p>Perishable: <input type="checkbox" checked={itemType.perishable===1 || itemType.perishable==="true"} onChange={handleChange} name="perishable" /> </p>
 	    <p>Proper Storage Type: <input type="text" placeholder={itemType.storage_type_name == null ? "any" : itemType.storage_type_name} onChange={handleChange} name="storage_type_name"/></p>

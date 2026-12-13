@@ -886,7 +886,11 @@ app.post('/email/send', async (req, res) => {
 // inventory 
 // display inventory
 app.get("/inventory", (req,res)=>{
-    const q = "SELECT * FROM stored_item"
+    const q = `
+SELECT SI.batch_id, SI.item_type_name, SI.quantity, SI.storage_name, IT.unit_quantity, IT.measurement_unit, SI.date_received, IT.perishable, SI.expiration_date
+FROM stored_item AS SI, item_type AS IT
+WHERE SI.item_type_name = IT.type_name
+`
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
@@ -906,12 +910,13 @@ app.get("/inventory/:batch_id", (req, res)=>{
 
 // add stored item
 app.post("/inventory", (req, res)=>{
-    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date) VALUES (?)"
+    const q = "INSERT INTO stored_item (item_type_name, quantity, date_received, expiration_date, storage_name) VALUES (?)"
     const values = [
 	req.body.item_type_name,
 	req.body.quantity,
 	req.body.date_received,
-	req.body.expiration_date
+	req.body.expiration_date,
+	req.body.storage_name == "" ? null : req.body.storage_name
     ]
 
     db.query(q,[values], (err,data)=>{
@@ -934,13 +939,14 @@ app.delete("/inventory/:batch_id", (req, res)=>{
 // edit stored item
 app.put("/inventory/:batch_id", (req, res)=>{
     const batch_id = req.params.batch_id;
-    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ?, expiration_date = ? WHERE batch_id = ?";
+    const q =  "UPDATE stored_item SET item_type_name = ?, quantity = ?, date_received = ?, expiration_date = ?, storage_name = ? WHERE batch_id = ?";
 
     const values=[
 	req.body.item_type_name,
 	req.body.quantity,
-	req.body.date_received == "" ? null : req.body.date_received,
-	req.body.expiration_date == "" ? null : req.body.expiration_date
+	req.body.date_received == "" || req.body.date_received == null ? null : req.body.date_received.toString().slice(0,10),
+	req.body.expiration_date == "" || req.body.expiration_date == null ? null : req.body.expiration_date.toString().slice(0,10),
+	req.body.storage_name == "" ? null : req.body.storage_name
     ]
 
     db.query(q,[...values,batch_id], (err,data)=>{
@@ -1060,7 +1066,7 @@ app.get("/dietary-flags/:item_type_name", (req, res)=>{
     })
 })
 // add dietary flags
-app.put("/dietary-flags", (req, res)=>{
+app.post("/dietary-flags", (req, res)=>{
     const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";
 
     const values = [
@@ -1073,6 +1079,7 @@ app.put("/dietary-flags", (req, res)=>{
 	return res.json("Dietary flags updated successfully.")
     })
 })
+
 // delete all dietary flags for an item type
 app.delete("/dietary-flags/:item_type_name", (req, res)=>{
     const item_type_name = req.params.item_type_name;
@@ -1084,10 +1091,80 @@ app.delete("/dietary-flags/:item_type_name", (req, res)=>{
     })
 })
 
+// fetch nutrition facts (for an item type)
+app.get("/nutrition-facts/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ?"
+
+    db.query(q, [item_type_name], (err, data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+
+// fetch specific nutrition fact (for an item type)
+app.get("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ? AND nutrient_type = ?"
+
+    db.query(q, [item_type_name, nutrient_type], (err, data)=>{
+	if(err) return res.json(err)
+	return res.json(data)
+    })
+})
+// add nutrition fact
+app.post("/nutrition-facts/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const q =  "INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`) VALUES (?)";
+
+    const values = [
+	item_type_name,
+	req.body.nutrient_type,
+	req.body.quantity,
+	req.body.measurement_unit
+    ]
+    
+    db.query(q,[values], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition fact added successfully.")
+    })
+})
+
+// delete a nutrition fact (for an item type)
+app.delete("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q =  "DELETE FROM nutrition_facts WHERE `item_type_name` = ? AND `nutrient_type` = ?"
+
+    db.query(q,[item_type_name, nutrient_type], (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition facts deleted successfully.")
+    })
+})
+
+// edit nutrition fact (for an item and a value)
+app.put("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
+    const item_type_name = req.params.item_type_name;
+    const nutrient_type = req.params.nutrient_type;
+    const q =  "UPDATE `nutrition_facts` SET `quantity`= ?, `measurement_unit` = ? WHERE `item_type_name` = ? AND `nutrient_type` = ?"
+
+    const values=[
+	req.body.quantity,
+	(req.body.measurement_unit == "" ? null : req.body.measurement_unit),
+	item_type_name,
+	nutrient_type
+    ]
+
+    db.query(q,values, (err,data)=>{
+	if(err) return res.json(err)
+	return res.json("Nutrition fact updated successfully.")
+    })
+})
+
 // add item type
 app.post("/item-types", (req, res)=>{
     const q = "INSERT INTO item_type (`type_name`, `unit_quantity`, `measurement_unit`, perishable, storage_type_name) VALUES (?)"
-    //nutrition values?
     const values = [
 	req.body.type_name,
 	req.body.unit_quantity == null ? 1 : req.body.unit_quantity,
@@ -1179,7 +1256,7 @@ app.delete("/storage-types/:type_name", (req, res)=>{
 // edit storage type
 app.put("/storage-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
-    const q =  "UPDATE storage_type SET `temperature`=?";
+    const q =  "UPDATE storage_type SET `temperature`=? WHERE type_name = ?";
 
     const values=[
 	req.body.temperature,
@@ -1298,6 +1375,7 @@ app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 })
 
 // edit ingredient quantity
+
 app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
     const item_type_name = req.params.item_type_name;
     const ingredient_name = req.params.ingredient_name;
@@ -1445,6 +1523,47 @@ app.post("/DeductionLog", (req,res)=>{
     return res.json("Deduction successfully logged.")
     })
 })
+
+// ========================= my account ===========================
+// get account details
+app.get("/account/:email", (req,res)=>{
+    const email = req.params.email;
+    const q = `SELECT contact.name, contact.email, contact.phone_number, contact.address, internal_contact.internal_id FROM contact 
+               JOIN internal_contact ON internal_contact.email = contact.email
+               WHERE contact.email = ?`
+
+    db.query(q,[email], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json(data)
+    })
+})
+// update account details
+app.put("/account/:email", (req,res)=>{
+    const q = "CALL update_account(?)"
+    const values = [
+    req.params.email,
+    req.body.email,
+    req.body.name,
+    req.body.phone_number == "" ? null : req.body.phone_number,
+    req.body.address == "" ? null : req.body.address
+    ]
+
+    db.query(q,[values], (err,data)=>{
+    if(err) return res.json(err)
+    return res.json("Account successfully updated.")
+    })
+})
+
+
+// display admin calendar
+// add volunteer shift
+// edit volunteer shift
+// remove volunteer shift
+
+// display volunteer tasks
+// add volunteer task
+// edit volunteer task
+// remove volunteer task
 
 app.listen(8080, ()=>{
     console.log("Connected to backend")

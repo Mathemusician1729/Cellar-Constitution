@@ -114,7 +114,7 @@ const Home = () => {
         <div className="card panel">
           <div className="panel-header">
             <h2>Expiring Soon</h2>
-            <Link to="/staff/inventory" className="panel-link">View Inventory</Link>
+            <Link to="/inventory" className="panel-link">View Inventory</Link>
           </div>
 
           {expiringSoon.length === 0 ? (

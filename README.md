@@ -293,6 +293,16 @@ To add a new storage type click on `Add new storage type` and enter the name of 
 
 To make changes to a storage type, click on the `Update` button on the storage type you want to edit. To delete a storage type, click on the `Delete` button on the storage type you want to remove.
 
+First, you need to add storage types. Then, add storages, then item types, then items. Items are represented by a "batch ID". Nutrition facts should be entered for the unit quantity for each item type. It should display on the page what quantity each nutrition fact is for.
+
+The temperature of a storage type is intended as an approximate measure. Inventory items can be assigned any storage, even if the storage type doesn't match their "proper storage" value. The "proper storage" attribute is intended as a guideline.
+
+When editing, if you wish to clear a field, type something into it and then delete it after. This only works for fields that our database allows to be null.
+
+Dietary flags should be entered separated by commas and with no spaces.
+
+You can delete items from the inventory, but this feature is intended for accidents and for editing entires in database, not for tracking. See the Logs section for information on how to remove things in a way that is tracked.
+
 ### Recipes
 Staff can view and add recipes to the system by clicking on the `Recipes` sidebar.
 
