@@ -23,7 +23,7 @@ This manual gives a guide for how to run and use Cellar Constitution on your loc
   - [Logs](#logs-1)
     - [Logging Donations/Purchases](#logging-donationspurchases)
     - [Logging Deductions](#logging-deductions)
-  - [Inventory](#inventory-1)
+  - [Inventory](#inventory)
     - [Items](#items)
     - [Item Types](#item-types)
     - [Storages](#storages)
