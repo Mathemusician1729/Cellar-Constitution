@@ -16,25 +16,25 @@ const Register = () =>  {
     });
 
     const encoder = new TextEncoder();
-    const decoder = new TextDecoder();
     
     const generateSalt = (n_bytes) =>{
-	const salt = window.crypto.getRandomValues(new Int8Array(n_bytes))
+	const salt = window.crypto.getRandomValues(new Uint8Array(n_bytes))
+	return salt
     }
     
     const navigate = useNavigate()
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    
-	    if (login.email = ""){
+
+	    if (login.email === ""){
 		window.alert("Email is empty")
 	    }
 	    else{
 		// check if already registered (should never happen for admin registration)
-		const res = axios.get("http://localhost:8080/internal-contacts/"+login.email)
-		console.log(res)
-		if (res.data.length > 0 && res.data[0][1] != null){
+		const res = await axios.get("http://localhost:8080/is-registered/"+login.email)
+		//console.log(res)
+		if (res.data.length === 0  && res.data[0] != null){
 		    window.alert("This email is already registered.")
 		}
 		else if (login.password1 != login.password2){
@@ -48,13 +48,17 @@ const Register = () =>  {
 		    // compute hash and salt
 
 		    const password = encoder.encode(login.password1);
-
-		    const salt = generateSalt(32)
+		    const salt = generateSalt(16)
+		    console.log(salt.toHex())
+		    const sha256sum = await window.crypto.subtle.digest("SHA-256", encoder.encode(password+salt).buffer)
 		    
-		    const sha256sum = window.crypto.hash('sha256', password+salt)
-		    const data = {email: login.email, sha256sum: decoder.decode(sha256sum), salt: decoder.decode(salt)}
-		    console.log(data)
-		    await axios.post("http://localhost:8080/internal-contacts", data)
+		    const data = {email: login.email, sha256sum: sha256sum , salt: salt.buffer}
+		    console.log(data.email, new Uint8Array(data.sha256sum).toHex(), new Uint8Array(data.salt).toHex())
+		    const res2 = await axios.put("http://localhost:8080/register-organization", data)
+		    console.log(res2)
+		    if (res.data.length > 0 && res.data[0] == "success"){
+			window.alert("Organization registered successfully. You can now log in.")
+		    }
 		    navigate("/")
 		}
 	    }
@@ -69,11 +73,13 @@ const Register = () =>  {
 	setLogin((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
+    //console.log(login);
+
     return (
         <div className='form'>
 	    <title>Register organization</title>
 	    <p>Please use your organization email for this.</p>
-	    <p>Email: <input type="text" name="admin-email"/></p>
+	    <p>Email: <input type="text" onChange={handleChange} name="email"/></p>
 	    <p>Password: <input type="password" onChange={handleChange}name="password1"/></p>
 	    <p>Re-enter password: <input type="password" onChange={handleChange}name="password2"/></p>
 	    <button className="formButton" onClick={handleClick}>Register</button>

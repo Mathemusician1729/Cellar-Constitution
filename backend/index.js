@@ -25,35 +25,46 @@ const db = mysql.createConnection({
 
 // ========================= passwords ===========================
 
-// register email into contact
-app.post("/contacts/:email", async (req, res) => {
+// register organization
+app.put("/register-organization", async (req, res) => {
     
     // insert email into contact
-    const q = `INSERT INTO contact (email)
+    const q1 = `INSERT IGNORE INTO contact (email)
 VALUES (?)`
 
-    db.query(q,req.params.email, (err,data)=>{
+    db.query(q1,req.body.email, (err,data)=>{
 	if(err) return res.json(err)
-	return res.json(data)
-
 	
     })
 
+    // insert email, login, password into internal contact
+    const q2 = `INSERT INTO internal_contact (email, sha256sum, salt)
+VALUES (?)`
+
+    const values = [
+	req.body.email,
+	req.body.sha256sum,
+	req.body.salt
+    ]
+    db.query(q2,[values], (err,data)=>{
+	if(err) return res.json(err)
+	
+    })
+    return res.json("success")
+
 })
-// retreive username and password hash for an email
-app.get("/internal-contacts/:email", async (req, res) => {
+
+app.get("/is-registered/:email", async (req, res) => {
     const q =
-	  `SELECT email, sha256sum, salt
-FROM internal_contact
-WHERE email='admin@org.com'`
-    
+	  `SELECT email
+FROM internal_contact AS IC
+WHERE email= ?`
     
     db.query(q,req.params.email, (err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
     })
 })
-
 
 app.post("/login", async (req, res) => {
     const role = req.body.role
