@@ -112,9 +112,9 @@ app.put("/register-organization", async (req, res) => {
 app.get("/is-registered/:email", async (req, res) => {
     const q =
 	  `SELECT email
-FROM internal_contact AS IC
-WHERE email= ?`
-    
+        FROM internal_contact AS IC
+        WHERE email= ?`
+            
     db.query(q,req.params.email, (err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
@@ -156,36 +156,38 @@ app.post("/login", async (req, res) => {
 // ========================= dashboards ===========================
 // staff dashboard 
 app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items for staff
-    const p = db.promise()
-    // get shifts scheduled for today
+    const p = db.promise() // use promise() to execute queries in order along with await/async (source: https://sidorares.github.io/node-mysql2/docs#using-promise-wrapper)
+    
+    // card values
+    // get number of shifts scheduled for today
     const [[shiftsToday]] = await p.query(
 	"SELECT COUNT(*) AS shiftCount FROM volunteer_shift WHERE date = CURDATE()"
     )
 
-    // items expiring within 7 days 
+    // get all items expiring within 7 days 
     const [[expiring]] = await p.query(`
         SELECT COUNT(*) AS expiryCount
         FROM stored_food_item sf
         JOIN stored_item si ON si.batch_id = sf.batch_id
         WHERE si.quantity > 0
             AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
-				      )
+		)
 
-    // total money donated this month
+    // get total money donated this month
     const [[money]] = await p.query(`
         SELECT SUM(amount) AS monthTotal
         FROM monetary_donation
         WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
 				   )
 
-    // item donations this month
+    // get total # of item donations this month
     const [[items]] = await p.query(`
         SELECT COUNT(*) AS monthCount
         FROM item_donated
         WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`
 				   )
 
-    // volunteer hours total across x volunteers
+    // get volunteer hours total across x volunteers
     const [[hours]] = await p.query(`
         SELECT
             SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
@@ -195,7 +197,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
             AND date <= CURDATE()`
 				   )
 
-    // today's shifts with how many volunteers are signed up and the supervisor name
+    // get today's shifts with how many volunteers are signed up and the supervisor name
     const [todaysShifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -218,7 +220,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         ORDER BY vs.start_timestamp`
 					)
 
-    // list of items expiring soon (within the week)
+    // get list of items expiring soon (within the week/next 7 days)
     const [expiringSoon] = await p.query(`
         SELECT
             si.batch_id,
@@ -236,7 +238,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 
     // return requested dashboard items as a json
     return res.json({
-	stats: {
+	stats: { // stat card values
 	    shiftsToday: shiftsToday.shiftCount,
 	    expiringBatches: expiring.expiryCount,
 	    donationsTotal: Number(money.monthTotal),
@@ -244,50 +246,49 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 	    volunteerHours: Math.round(Number(hours.hours)),
 	    activeVolunteers: hours.volunteers
 	},
-	todaysShifts,
-	expiringSoon
+        todaysShifts,
+        expiringSoon
     })
 });
 
 // volunteer dashboard
 app.get("/dashboard/volunteer/:id", async (req, res) => {
     const p = db.promise()
-    const identifier = req.params.id
-    let id
+    const identifier = req.params.id // request volunteer internal id from db
 
-    if (Number.isInteger(Number(identifier))) {
-	id = Number(identifier)
-    } else {
+    // assign requested id as variable 
+    let id
+    if (Number.isInteger(Number(identifier))) { // assign identifier (numeric) to id variable
+	    id = Number(identifier)
+    } else { // otherwise, use email identifier to store id
 	const [[volunteerId]] = await p.query(`
         SELECT ic.internal_id
         FROM internal_contact ic
         JOIN volunteer v ON v.internal_id = ic.internal_id
         WHERE ic.email = ?`, [identifier])
 
-	if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
 	id = volunteerId.internal_id
     }
 
-    if (!Number.isInteger(id) || id < 1) {
-	return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
-
-    // the volunteer and their supervisor's contact details
+    // get the current logged in volunteer and their supervisor's contact details
     const [[me]] = await p.query(`
       SELECT
         c.name,
         v.hours_worked,
-        sc.name         AS supervisor_name,
-        sc.email        AS supervisor_email,
+        sc.name AS supervisor_name,
+        sc.email AS supervisor_email,
         sc.phone_number AS supervisor_phone
       FROM volunteer v
       JOIN internal_contact ic  ON ic.internal_id = v.internal_id
-      JOIN contact c            ON c.email = ic.email
+      JOIN contact c ON c.email = ic.email
       JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
-      JOIN contact sc           ON sc.email = sic.email
+      JOIN contact sc ON sc.email = sic.email
       WHERE v.internal_id = ?`, [id])
 
-    // a shift counts as "completed" once its end time has passed
+    // get completed shifts for that voliunteer
+    // CURDATE(): https://www.w3schools.com/sql/func_mysql_curdate.asp
+    // TIMEDIFF(): https://www.w3schools.com/sql/func_mysql_timediff.asp
+    // TIMESTAMP(): https://www.w3schools.com/sql/func_mysql_timestamp.asp
     const [[stats]] = await p.query(`
       SELECT
         SUM(CASE
@@ -299,7 +300,7 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       FROM scheduled_for
       WHERE v_id = ?`, [id])
 
-    // shifts that haven't ended yet, with each shift's manager
+    // get upcoming shifts and each shift's manager
     const [upcomingShifts] = await p.query(`
       SELECT
         sf.task_name AS role,
@@ -322,19 +323,20 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       ORDER BY sf.date, sf.start_timestamp
       LIMIT 10`, [id])
 
+    // get requested values as a json
     return res.json({
-	name: me.name,
-	totalHours: me.hours_worked,
-	hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
-	shiftsToday: Number(stats.shifts_today) || 0,
-	shiftsCompleted: Number(stats.shifts_completed) || 0,
-	nextShift: upcomingShifts[0] || null,
-	upcomingShifts,
-	supervisor: {
-	    name: me.supervisor_name,
-	    email: me.supervisor_email,
-	    phone: me.supervisor_phone,
-	},
+        name: me.name,
+        totalHours: me.hours_worked,
+        hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
+        shiftsToday: Number(stats.shifts_today) || 0,
+        shiftsCompleted: Number(stats.shifts_completed) || 0,
+        nextShift: upcomingShifts[0] || null,
+        upcomingShifts,
+        supervisor: { // supervisor details
+            name: me.supervisor_name,
+            email: me.supervisor_email,
+            phone: me.supervisor_phone,
+        },
     })
 });
 
@@ -342,6 +344,10 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
 // get all shifts from calendar
 app.get("/shifts", async (req, res) => {
     const p = db.promise()
+
+    // get shift information (task name, date/time, location, etc.)
+    // DATE_FORMAT(): 
+    // TIME_FORMAT(): https://www.w3schools.com/sql/func_mysql_time_format.asp
     const [shifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -370,8 +376,9 @@ app.get("/shifts", async (req, res) => {
             vs.manager_id,
             mc.name
         ORDER BY vs.date, vs.start_timestamp`
-				  )
+	)
 
+    // get all assigned volunteers to the shifts
     const [volunteers] = await p.query(`
         SELECT
             sf.task_name AS role,
@@ -384,49 +391,45 @@ app.get("/shifts", async (req, res) => {
         FROM scheduled_for sf
         JOIN internal_contact ic ON ic.internal_id = sf.v_id
         JOIN contact c ON c.email = ic.email`
-				      )
+	)
     
-    // 
+    // maps volutneers to their assigned shifts together
     const result = shifts.map((shift) => ({
 	...shift,
-	volunteers: volunteers
-	    .filter((v) =>
+	volunteers: volunteers.filter((v) => // filter volunteers who have match shift details 
 		v.role === shift.role &&
-		    v.date === shift.date &&
-		    v.start_time === shift.start_time &&
-		    v.end_time === shift.end_time &&
-		    v.location === shift.location
-	    ).map((v) => ({ id: v.v_id, name: v.name })),
+        v.date === shift.date &&
+        v.start_time === shift.start_time &&
+        v.end_time === shift.end_time &&
+        v.location === shift.location
+	).map((v) => ({ id: v.v_id, name: v.name })), 
     }))
-    return res.json(result)
+
+    // return mapped volunteers and gets assigned volunteers/which shifts they are assigned to 
+    return res.json(result) 
 });
 
 // get shifts for specific volunteer
 app.get("/shifts/volunteer/:identifier", async (req, res) => {
     const p = db.promise()
-    const identifier = req.params.identifier
-    let volunteerId
+    const identifier = req.params.identifier // request volunteer id
 
+    // store in a variable
+    let volunteerId
     if (Number.isInteger(Number(identifier))) {
 	volunteerId = Number(identifier)
     } else {
 	const [[match]] = await p.query(`
-            SELECT ic.internal_id
-            FROM internal_contact ic
-            JOIN volunteer v ON v.internal_id = ic.internal_id
-            WHERE ic.email = ?`,
-					[identifier]
-				       )
-	if (!match) {
-	    return res.status(404).json({ error: "Volunteer not found" })
-	}
+        SELECT ic.internal_id
+        FROM internal_contact ic
+        JOIN volunteer v ON v.internal_id = ic.internal_id
+        WHERE ic.email = ?`,
+	    [identifier]
+	)
 	volunteerId = match.internal_id
     }
 
-    if (!Number.isInteger(volunteerId) || volunteerId < 1) {
-	return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
-
+    // get all shifts the selected volunteer is assigned to 
     const [shifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -447,8 +450,8 @@ app.get("/shifts/volunteer/:identifier", async (req, res) => {
         LEFT JOIN contact mc ON mc.email = mi.email
         WHERE sf.v_id = ?
         ORDER BY vs.date, vs.start_timestamp`,
-				   [volunteerId]
-				  )
+		[volunteerId]
+	)
 
     const [volunteers] = await p.query(`
         SELECT
@@ -465,7 +468,7 @@ app.get("/shifts/volunteer/:identifier", async (req, res) => {
         WHERE sf.task_name IN (
             SELECT task_name FROM volunteer_shift
         )`,
-				      )
+	)
 
     const result = shifts.map((shift) => ({
 	...shift,

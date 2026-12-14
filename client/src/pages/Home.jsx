@@ -72,9 +72,7 @@ const Home = () => {
 
               <span className="stat-value">
                 {card.prefix || ''}
-                {Number(card.value).toLocaleString('en-CA', {
-                  maximumFractionDigits: 0,
-                })}
+                {Number(card.value).toLocaleString('en-CA', {maximumFractionDigits: 0,})}
                 {card.suffix || ''}
               </span>
 
