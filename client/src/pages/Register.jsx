@@ -52,11 +52,11 @@ const Register = () =>  {
 		    console.log(salt.toHex())
 		    const sha256sum = await window.crypto.subtle.digest("SHA-256", encoder.encode(password+salt).buffer)
 		    
-		    const data = {email: login.email, sha256sum: sha256sum , salt: salt.buffer}
-		    console.log(data.email, new Uint8Array(data.sha256sum).toHex(), new Uint8Array(data.salt).toHex())
+		    const data = {email: login.email, sha256sum: (new Uint8Array(sha256sum)).toHex() , salt: salt.toHex()}
+		    console.log(data)
 		    const res2 = await axios.put("http://localhost:8080/register-organization", data)
 		    console.log(res2)
-		    if (res2.data === "success"){
+		    if (res2.data.message === "Admin account added successfully"){
 			window.alert("Organization registered successfully. You can now log in.")
 		    }
 		    

@@ -27,39 +27,32 @@ const db = mysql.createConnection({
 
 // register organization
 app.put("/register-organization", async (req, res) => {
-    
+    const p = db.promise()
+    await p.beginTransaction()
     // insert email into contact
-    const q1 = `INSERT IGNORE INTO contact (email)
-VALUES (?)`
+    await p.query("INSERT IGNORE INTO contact (email) VALUES (?)", req.body.email)
 
-    db.query(q1,req.body.email, (err,data)=>{
-	if(err) return res.json(err)
-	
-    })
 
     // insert email, login, password into internal contact
-    const q2 = `INSERT INTO internal_contact (internal_id, email, sha256sum, salt)
-VALUES (?)`
-
     const values = [
+	1,
 	req.body.email,
 	req.body.sha256sum,
 	req.body.salt
     ]
-    db.query(q2,[values], (err,data)=>{
-	if(err) return res.json(err)
-	
-    })
 
-        // insert email, login, password into internal contact
-    const q3 = "INSERT INTO \`admin\` (internal_id) VALUES (1)"
+    await p.query("REPLACE INTO internal_contact (internal_id, email, sha256sum, salt) VALUES (?)", [values])
 
-   
-    db.query(q3, (err,data)=>{
-	if(err) return res.json(err)
-	
-    })
-    return res.json("success")
+    const [[internal_id]] = (await p.query("SELECT internal_id FROM internal_contact WHERE internal_contact.email=?", req.body.email))
+    const int_id = internal_id.internal_id
+
+    await p.query("REPLACE INTO staff (internal_id) VALUES (?)", [int_id])
+
+    // insert email, login, password into internal contact
+    await p.query("REPLACE INTO \`admin\` (internal_id) VALUES (?)", [int_id])
+    
+    await p.commit()
+    return res.json({ message: "Admin account added successfully" })
 
 })
 
@@ -1789,7 +1782,6 @@ app.put("/account/:email", (req,res)=>{
 	return res.json("Account successfully updated.")
     })
 })
-
 
 // display admin calendar
 // add volunteer shift

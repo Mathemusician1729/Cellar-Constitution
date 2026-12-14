@@ -13,9 +13,10 @@ CREATE TABLE contact (
 CREATE TABLE internal_contact (
     internal_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
-    sha256sum BINARY(32),
-    salt BINARY(16),
+    sha256sum CHAR(64),
+    salt CHAR(32),
     FOREIGN KEY (email) REFERENCES contact (email)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE volunteer_task (
@@ -30,14 +31,17 @@ CREATE TABLE volunteer_shift (
     end_timestamp TIME NOT NULL,
     location VARCHAR(50) NOT NULL,
     PRIMARY KEY (task_name, date, start_timestamp, end_timestamp, location),
-    FOREIGN KEY (task_name) REFERENCES volunteer_task(task_name),
+    FOREIGN KEY (task_name) REFERENCES volunteer_task(task_name)
+    ON DELETE CASCADE,
     FOREIGN KEY (manager_id) REFERENCES internal_contact(internal_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE staff (
     internal_id INT NOT NULL PRIMARY KEY,
-    salary DECIMAL(10, 2) NOT NULL,
+    salary DECIMAL(10, 2),
     FOREIGN KEY (internal_id) REFERENCES internal_contact(internal_id)
+    ON DELETE CASCADE
     );
 
 CREATE TABLE volunteer (
@@ -46,12 +50,14 @@ CREATE TABLE volunteer (
     supervisor_id INT NOT NULL,
     FOREIGN KEY (internal_id) REFERENCES internal_contact(internal_id),
     FOREIGN KEY (supervisor_id) REFERENCES staff(internal_id)
+    ON DELETE CASCADE
 );
 
 
 CREATE TABLE `admin` (
     internal_id INT NOT NULL PRIMARY KEY,
     FOREIGN KEY (internal_id) REFERENCES staff(internal_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE scheduled_for (
@@ -63,6 +69,7 @@ CREATE TABLE scheduled_for (
     location VARCHAR(50) NOT NULL,
     PRIMARY KEY (v_id, task_name, date, start_timestamp, end_timestamp, location),
     FOREIGN KEY (task_name, date, start_timestamp, end_timestamp, location) REFERENCES volunteer_shift(task_name, date, start_timestamp, end_timestamp, location)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE external_contact (
@@ -72,28 +79,33 @@ CREATE TABLE external_contact (
     `name` VARCHAR(50),
     address VARCHAR(50),
     FOREIGN KEY (email) REFERENCES contact(email)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE external_org (
     org_id INT NOT NULL PRIMARY KEY,
     org_name VARCHAR(50) NOT NULL,
     FOREIGN KEY (org_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE household (
     household_id INT NOT NULL PRIMARY KEY,
     household_size INT NOT NULL,
     FOREIGN KEY (household_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE supplier (
     supplier_id INT NOT NULL PRIMARY KEY,
     FOREIGN KEY (supplier_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE donor (
     donor_id INT NOT NULL PRIMARY KEY,
     FOREIGN KEY (donor_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
     );
 
 CREATE TABLE monetary_donation (
@@ -102,54 +114,66 @@ CREATE TABLE monetary_donation (
     donor_id INT NOT NULL,
     PRIMARY KEY (timestamp, donor_id),
     FOREIGN KEY (donor_id) REFERENCES donor(donor_id)
+    ON DELETE CASCADE
 );
 
 
 CREATE TABLE ext_id_surrogate_key (
     external_id INT NOT NULL PRIMARY KEY, 
     FOREIGN KEY (external_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE has_contacts_ext (
     org_external_id INT NOT NULL,
     contact_external_id INT NOT NULL,
     PRIMARY KEY (org_external_id, contact_external_id),
-    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id),
+    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE,
     FOREIGN KEY (contact_external_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE has_contacts_int (
     org_external_id INT NOT NULL,
     contact_internal_id INT NOT NULL,
     PRIMARY KEY (org_external_id, contact_internal_id),
-    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id),
+    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE,
     FOREIGN KEY (contact_internal_id) REFERENCES internal_contact(internal_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE main_contact_ext (
     org_external_id INT NOT NULL,
     contact_external_id INT NOT NULL,
     PRIMARY KEY (org_external_id, contact_external_id),
-    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id),
+    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE,
     FOREIGN KEY (contact_external_id) REFERENCES external_contact(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE main_contact_int (
     org_external_id INT NOT NULL,
     contact_internal_id INT NOT NULL,
     PRIMARY KEY (org_external_id, contact_internal_id),
-    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id),
+    FOREIGN KEY (org_external_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE,
     FOREIGN KEY (contact_internal_id) REFERENCES internal_contact(internal_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE seller (
     seller_id INT NOT NULL PRIMARY KEY,
     FOREIGN KEY (seller_id) REFERENCES ext_id_surrogate_key(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE item_donor (
     donor_id INT NOT NULL,
     FOREIGN KEY (donor_id) REFERENCES ext_id_surrogate_key(external_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE item_purchased (
@@ -159,6 +183,7 @@ CREATE TABLE item_purchased (
     date_purchased DATE NOT NULL,
     PRIMARY KEY (seller_id, batch_id),
     FOREIGN KEY (seller_id) REFERENCES seller(seller_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE item_donated (
@@ -167,6 +192,7 @@ CREATE TABLE item_donated (
     date_donated DATE NOT NULL,
     PRIMARY KEY (donor_id, batch_id),
     FOREIGN KEY (donor_id) REFERENCES item_donor(donor_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE storage_type (
@@ -180,6 +206,7 @@ CREATE TABLE storage (
     capacity INT,
     location VARCHAR(50),
     FOREIGN KEY (type_name) REFERENCES storage_type(type_name)
+    ON DELETE CASCADE
 );
 
 
@@ -190,6 +217,7 @@ CREATE TABLE item_type (
     perishable BOOLEAN NOT NULL,
     storage_type_name VARCHAR(50),
     FOREIGN KEY (storage_type_name) REFERENCES storage_type(type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE nutrition_facts (
@@ -199,6 +227,7 @@ CREATE TABLE nutrition_facts (
     measurement_unit VARCHAR(50),
     PRIMARY KEY (item_type_name, nutrient_type),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE dietary_flags (
@@ -206,11 +235,13 @@ CREATE TABLE dietary_flags (
     dietary_flag VARCHAR(50) NOT NULL,
     PRIMARY KEY (item_type_name, dietary_flag),
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE recipe (
     item_type_name VARCHAR(50) NOT NULL PRIMARY KEY,
     FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE ingredient_for (
@@ -218,8 +249,10 @@ CREATE TABLE ingredient_for (
     recipe_name VARCHAR(50) NOT NULL,
     quantity INT NOT NULL,
     PRIMARY KEY (ingredient_name, recipe_name),
-    FOREIGN KEY (ingredient_name) REFERENCES item_type(type_name),
+    FOREIGN KEY (ingredient_name) REFERENCES item_type(type_name)
+    ON DELETE CASCADE,
     FOREIGN KEY (recipe_name) REFERENCES recipe(item_type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE stored_item (
@@ -230,8 +263,10 @@ CREATE TABLE stored_item (
     expiration_date DATE,
     storage_name VARCHAR(50),
     PRIMARY KEY (batch_id),
-    FOREIGN KEY (item_type_name) REFERENCES item_type(type_name),
+    FOREIGN KEY (item_type_name) REFERENCES item_type(type_name)
+    ON DELETE CASCADE,
     FOREIGN KEY (storage_name) REFERENCES storage(storage_name)
+    ON DELETE CASCADE
     );
 
 CREATE TABLE stores (
@@ -243,22 +278,24 @@ CREATE TABLE stores (
 
 ALTER TABLE stores
 ADD CONSTRAINT fk_batch_id_stores
-FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
+FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id) ON DELETE CASCADE;
 
 ALTER TABLE item_purchased
 ADD CONSTRAINT fk_batch_id_purchased
-FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
+FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id) ON DELETE CASCADE;
 
 ALTER TABLE item_donated
 ADD CONSTRAINT fk_batch_id_donated
-FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id);
+FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id) ON DELETE CASCADE;
 
 CREATE TABLE stored_food_item (
     batch_id INT NOT NULL PRIMARY KEY,
     item_type_name VARCHAR(50) NOT NULL,
     expiration_date DATE NOT NULL,
-    FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id),
+    FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id)
+    ON DELETE CASCADE,
     FOREIGN KEY (item_type_name) REFERENCES stored_item(item_type_name)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE inventory_deduction (
@@ -267,6 +304,7 @@ CREATE TABLE inventory_deduction (
     quantity INT NOT NULL,
     PRIMARY KEY (batch_id, quantity),
     FOREIGN KEY (batch_id) REFERENCES stored_item(batch_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE discarded_item (
@@ -275,6 +313,7 @@ CREATE TABLE discarded_item (
     reason VARCHAR(100) NOT NULL,
     PRIMARY KEY (batch_id, quantity),
     FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE distributed_item (
@@ -282,8 +321,10 @@ CREATE TABLE distributed_item (
     quantity INT NOT NULL,
     external_id INT NOT NULL,
     PRIMARY KEY (batch_id, quantity), 
-    FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity),
+    FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity)
+    ON DELETE CASCADE,
     FOREIGN KEY (external_id) REFERENCES external_org(org_id)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE used_in (
@@ -291,6 +332,8 @@ CREATE TABLE used_in (
     quantity INT NOT NULL,
     recipe_name VARCHAR(50) NOT NULL,
     PRIMARY KEY (batch_id, quantity, recipe_name),
-    FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity),
+    FOREIGN KEY (batch_id, quantity) REFERENCES inventory_deduction(batch_id, quantity)
+    ON DELETE CASCADE,
     FOREIGN KEY (recipe_name) REFERENCES recipe(item_type_name)
+    ON DELETE CASCADE
 );
