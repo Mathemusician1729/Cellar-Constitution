@@ -31,7 +31,7 @@ app.get("/get-salt/:email", async (req, res) => {
     await p.beginTransaction();
     const data = await p.query("SELECT salt FROM internal_contact WHERE email=?", req.params.email)
 
-    await p.commit
+    await p.commit()
     return res.json(data)
     	
 })
@@ -85,21 +85,24 @@ app.put("/register-organization", async (req, res) => {
 
     // insert email, login, password into internal contact
     const values = [
-	1,
 	req.body.email,
 	req.body.sha256sum,
-	req.body.salt
+	req.body.salt, 
+    1
     ]
 
-    await p.query("REPLACE INTO internal_contact (internal_id, email, sha256sum, salt) VALUES (?)", [values])
+    await p.query(
+        "UPDATE internal_contact SET email = ?, sha256sum = ?, salt = ? WHERE internal_id = ?",
+        [values[0], values[1], values[2], values[3]]
+    )
 
     const [[internal_id]] = (await p.query("SELECT internal_id FROM internal_contact WHERE internal_contact.email=?", req.body.email))
     const int_id = internal_id.internal_id
 
-    await p.query("REPLACE INTO staff (internal_id) VALUES (?)", [int_id])
+    await p.query("INSERT IGNORE INTO staff (internal_id) VALUES (?)", [int_id])
 
     // insert email, login, password into internal contact
-    await p.query("REPLACE INTO \`admin\` (internal_id) VALUES (?)", [int_id])
+    await p.query("INSERT IGNORE INTO \`admin\` (internal_id) VALUES (?)", [int_id])
     
     await p.commit()
     return res.json({ message: "Admin account added successfully" })
@@ -127,22 +130,22 @@ app.post("/login", async (req, res) => {
     const p = db.promise()
     const account = await p.query(
 	`SELECT
-            ic.internal_id,
-            ic.email,
-            ic.sha256sum,
-            ic.salt,
-            CASE
-                WHEN a.internal_id IS NOT NULL THEN 'admin'
-                WHEN s.internal_id IS NOT NULL THEN 'staff'
-                WHEN v.internal_id IS NOT NULL THEN 'volunteer'
-                ELSE NULL
-            END AS account_role
-            FROM internal_contact ic
-            LEFT JOIN admin a ON a.internal_id = ic.internal_id
-            LEFT JOIN staff s ON s.internal_id = ic.internal_id
-            LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
-            WHERE LOWER(ic.email) = LOWER(?)
-            LIMIT 1`,
+        ic.internal_id,
+        ic.email,
+        ic.sha256sum,
+        ic.salt,
+        CASE
+            WHEN a.internal_id IS NOT NULL THEN 'admin'
+            WHEN s.internal_id IS NOT NULL THEN 'staff'
+            WHEN v.internal_id IS NOT NULL THEN 'volunteer'
+            ELSE NULL
+        END AS account_role
+        FROM internal_contact ic
+        LEFT JOIN admin a ON a.internal_id = ic.internal_id
+        LEFT JOIN staff s ON s.internal_id = ic.internal_id
+        LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
+        WHERE LOWER(ic.email) = LOWER(?)
+        LIMIT 1`,
 	[email]
     )
 
@@ -1137,7 +1140,7 @@ app.put("/accounts/:id", async (req, res) => {
     }
     await p.query(
         "UPDATE contact SET name = ?, phone_number = ?, address = ? WHERE email = ?",
-        [name, phone_number, email, address]
+        [name, phone_number, address, email]
     )
 
     await p.commit()
