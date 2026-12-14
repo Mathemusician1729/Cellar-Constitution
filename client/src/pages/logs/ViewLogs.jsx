@@ -89,7 +89,7 @@ const ViewLogs = () => {
     filterMatch(d.timestamp, d.type, d.detail),
   );
   const showPurchases = purchases.filter((d) =>
-    filterMatch(d.date_purchased, "All", d.detail),
+    filterMatch(d.date_purchased, "All", d.seller),
   );
   const showRows = {
     Donations: showDonations,
@@ -175,7 +175,7 @@ const ViewLogs = () => {
               type="date"
               value={to}
               min={from || undefined}
-              onChange={e=>setFrom(e.target.value)}
+              onChange={e=>setTo(e.target.value)}
             />
           </label>
 

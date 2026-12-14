@@ -512,6 +512,7 @@ app.get("/external-contacts", (req,res)=>{
         h.household_size,
         mc.contact_external_id AS main_contact_id,
         mc_ec.name AS main_contact_name,
+        c.email_opt_out as email_opt_out,
         CASE
             WHEN h.household_id IS NOT NULL THEN 'Household'
             WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
@@ -527,6 +528,7 @@ app.get("/external-contacts", (req,res)=>{
     LEFT JOIN external_org o ON ec.external_id = o.org_id
     LEFT JOIN main_contact_ext mc ON mc.org_external_id = ec.external_id
     LEFT JOIN external_contact mc_ec ON mc_ec.external_id = mc.contact_external_id
+    JOIN contact c on c.email = ec.email
     `
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -702,30 +704,104 @@ app.put("/external-contacts/:id", async (req, res) => {
 app.delete("/external-contacts/:id", async (req, res) => {
     const externalId = Number(req.params.id)
     const p = db.promise()
-        await p.beginTransaction()
-        const [contacts] = await p.query(
-            "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
-            [externalId]
+    await p.beginTransaction()
+    const [contacts] = await p.query(
+        "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
+        [externalId]
+    )
+
+    const {email} = contacts[0]
+
+    // delete membership and organization relationships first
+    // delete from main_contact_ext table
+    await p.query( 
+        "DELETE FROM main_contact_ext WHERE org_external_id = ? OR contact_external_id = ?",
+        [externalId, externalId]
+    )
+
+    // delete from has_contacts_ext table
+    await p.query(
+        "DELETE FROM has_contacts_ext WHERE org_external_id", 
+        [externalId, externalId]
+    )
+
+    // delete any related log items (distribution, donations, purcahses)
+    // distributed item
+    await p.query(
+        "DELETE FROM distributed_item WHERE external_id = ?"
+        , [externalId]
+    )
+
+    // purchased item + seller
+    await p.query( // delete from item_purcahsed table
+        "DELETE FROM item_purchased WHERE seller_id = ?", 
+        [externalId]
+    )
+
+    await p.query( // delete from seller table
+      "DELETE FROM seller WHERE seller_id = ?",
+      [externalId]
+    )
+
+    // donated item
+    await p.query( // delete from item_donated table
+      "DELETE FROM item_donated WHERE donor_id = ?",
+      [externalId]
+    )
+
+    await p.query( // delete from monetary_donation table
+      "DELETE FROM monetary_donation WHERE donor_id = ?",
+      [externalId]
+    )
+
+    await p.query( // delete from item_donor
+      "DELETE FROM item_donor WHERE donor_id = ?",
+      [externalId]
+    )
+
+    // delete from contact records, and surrogate key
+    await p.query(
+      "DELETE FROM ext_id_surrogate_key WHERE external_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM household WHERE household_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM external_org WHERE org_id = ?",
+      [externalId]
+    )
+    
+    await p.query(
+      "DELETE FROM supplier WHERE supplier_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM donor WHERE donor_id = ?",
+      [externalId]
+    )
+
+    // delete from general external contact
+    await p.query(
+      "DELETE FROM external_contact WHERE external_id = ?",
+      [externalId]
+    )
+
+    if (email) {
+        await p.query(
+            `DELETE FROM contact
+                WHERE email = ?
+                AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+                AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+            [email, email, email]
         )
-
-        const {email} = contacts[0]
-        await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
-        await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
-        await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
-        await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
-        await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
-
-        if (email) {
-            await p.query(
-                `DELETE FROM contact
-                 WHERE email = ?
-                   AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
-                   AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
-                [email, email, email]
-            )
-        }
-        await p.commit()
-        return res.json({message: "Contact deleted", externalId})
+    }
+    await p.commit()
+    return res.json({message: "Contact deleted", externalId})
 });
 
 // get the organization/households main contact
@@ -755,10 +831,6 @@ app.put("/external-contacts/:id/main-contact", async (req, res) => {
     // remove current main contact
     await p.query(
         'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
-    );
-
-    await p.query(
-        'DELETE FROM has_contacts_ext WHERE org_external_id = ?', [orgId]
     );
 
     // if contact is selected, 
@@ -828,11 +900,160 @@ app.delete("/external-contacts/:id/members/:contactid", async(req, res) => {
     return res.json({message: "Member removed from organization/household"})
 });
 
+// set email preference
+app.put("/external-contacts/:id/email-pref", (req, res) => {
+    db.query(`
+        UPDATE contact c
+        JOIN external_contact ec ON ec.email = c.email
+        SET c.email_opt_out = ?
+        WHERE ec.external_id = ? 
+    `, [req.body.email_opt_out ? 1: 0, req.params.id])
+    return res.json({message : 'Successfully updated email preference'})
+})
+
+// ========================= internal contacts (for admin) ===========================
+// get all accounts
+app.get("/accounts", (req, res) => {
+  const q = `
+    SELECT ic.internal_id, c.name, c.email, c.phone_number, c.address,
+      CASE
+        WHEN a.internal_id IS NOT NULL THEN 'Admin'
+        WHEN s.internal_id IS NOT NULL THEN 'Staff'
+        WHEN v.internal_id IS NOT NULL THEN 'Volunteer'
+        ELSE 'None'
+      END AS role
+    FROM internal_contact ic
+    JOIN contact c ON c.email = ic.email
+    LEFT JOIN admin a ON a.internal_id = ic.internal_id
+    LEFT JOIN staff s ON s.internal_id = ic.internal_id
+    LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
+    ORDER BY c.name`
+  db.query(q, (err, data) => {
+    if (err) return res.status(500).json(err)
+    return res.json(data)
+  })
+})
+
+// create an account for volunteer/admin/staff
+app.post("/accounts", async (req, res) => {
+    const {name, email, phone_number, address, role} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    await p.query( // insert new account into general contact first
+        "INSERT INTO contact (email, name, phone_number, address, email_opt_out) VALUES (?, ?, ?, ?, 0)",
+        [email, name, phone_number, address]
+    )
+
+    const [result] = await p.query("INSERT INTO internal_contact (email) VALUES (?)", [email])
+    const id = result.insertId
+
+    if (role === 'Staff' || role === 'Admin') { // insert admin and staff both into the staff table (admin does have staff access)
+        await p.query("INSERT INTO staff (internal_id, salary) VALUES (?, 0)", [id])
+    }
+
+    if (role === 'Admin') { // insert admins into admin table
+        await p.query('INSERT INTO admin (internal_id) VALUES (?)', [id])
+    }
+
+    if (role === 'Volunteer') { // insert volunteer into volunteer table
+        // get supervisor with least volunteers to assign by default
+        const [[supervisor]] = await p.query(`
+            SELECT s.internal_id
+            FROM staff s
+            LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
+            GROUP BY s.internal_id
+            ORDER BY COUNT(v.internal_id), s.internal_id
+            LIMIT 1`
+        )
+
+        // then add volunteer 
+        await p.query(
+            "INSERT INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)", 
+            [id, supervisor.internal_id]
+        )
+    }
+    await p.commit()
+    return res.status(201).json({ message: "Account created", internal_id: id })
+})
+
+// update account role
+app.put("/accounts/:id/role", async (req, res) => {
+    const {role} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    if (role === 'Admin' || role === 'Staff') {
+        await p.query ("DELETE FROM volunteer WHERE internal_id = ?", [req.params.id]) // delete staff role
+        await p.query ("INSERT IGNORE INTO staff (internal_id, salary) VALUES (?, 0)", [req.params.id])
+    }
+
+    if (role === 'Admin') {
+        await p.query('INSERT IGNORE INTO admin (internal_id) VALUES (?)', [req.params.id])
+    } else {
+        await p.query("DELETE FROM admin WHERE internal_id = ?", [req.params.id])
+    }
+
+    if (role === 'Volunteer') {
+        // get a different supervisor with least assigned volunteers
+        // when a staff member switches, then all volunteers get reassigned to this one
+        const [[supervisor]] = await p.query(`
+            SELECT s.internal_id
+            FROM staff s
+            LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
+            WHERE s.internal_id <> ?
+            GROUP BY s.internal_id
+            ORDER BY COUNT(v.internal_id), s.internal_id
+            LIMIT 1`, 
+            [req.params.id]
+        )
+
+        // update volunteer to this new supervisor
+        await p.query("UPDATE volunteer SET supervisor_id = ? WHERE supervisor_id = ?", [supervisor.internal_id, req.params.id])
+
+        // then delete previous roles
+        await p.query('DELETE FROM admin WHERE internal_id = ?', [req.params.id])
+        await p.query('DELETE FROM staff WHERE internal_id = ?', [req.params.id])
+        await p.query('INSERT IGNORE INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)', 
+            [req.params.id, supervisor.internal_id]
+        )
+    }
+
+    await p.commit()
+    return res.json({ message: "Role updated" })
+})
+
+// update account details
+app.put("/accounts/:id", async (req, res) => {
+    const {name, email, phone_number, address} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    const [[current]] = await p.query(
+        "SELECT email FROM internal_contact WHERE internal_id = ?", 
+        [req.params.id]
+    )
+
+    if (email !== current.email) {
+        await p.query(
+            "UPDATE contact SET email = ? WHERE email = ?", 
+            [email, current.email]
+        )
+    }
+    await p.query(
+        "UPDATE contact SET name = ?, phone_number = ?, address = ? WHERE email = ?",
+        [name, phone_number, email, address]
+    )
+
+    await p.commit()
+    return res.json({message : "Account updated"})
+})
+
 // ========================= volunteer ===========================
 // read/get staff 
 app.get("/staff", (req, res) => {
     const q = `
-        SELECT s.internal_id, c.name
+        SELECT s.internal_id, c.name, ic.email
         FROM staff s
         JOIN internal_contact ic ON ic.internal_id = s.internal_id
         JOIN contact c ON c.email = ic.email
@@ -1218,7 +1439,6 @@ app.get("/item-types", (req,res)=>{
     })
 })
 
-
 // fetch item type
 app.get("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
@@ -1240,6 +1460,7 @@ app.get("/dietary-flags", (req,res)=>{
 	return res.json(data)
     })
 })
+
 // fetch dietary flags
 app.get("/dietary-flags/:item_type_name", (req, res)=>{
     const item_type_name = req.params.item_type_name;
@@ -1250,6 +1471,7 @@ app.get("/dietary-flags/:item_type_name", (req, res)=>{
 	return res.json(data)
     })
 })
+
 // add dietary flags
 app.post("/dietary-flags", (req, res)=>{
     const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";

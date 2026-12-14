@@ -77,7 +77,7 @@ database: "cellar_constitution_db"
 
 You can either set your MySQL `root` password to `changeme` like shown, or change the `password` value in `backend/index.js` to your own root password.
 
-Then open MySQL Workbench, connect to `localhost` as `root`, and open [`database.SQL`](database.SQL) with **File > Open SQL Script**. Click the lightning bolt to run the whole file or copy and paste all queries into Workbench and run all queries. This creates the `cellar_constitution_db` database, and all of its tables.
+Then open MySQL Workbench, connect to `localhost` as `root`, and run [`DDL_statements.sql`](DDL_statements.SQL) **first**, then [`log_queries.sql`](log_queries.sql) after, with **File > Open SQL Script**. Click the lightning bolt to run the whole file or copy and paste all queries into Workbench and run all queries. This creates the `cellar_constitution_db` database, and all of its tables.
 
 Without Workbench, you can also run it from a terminal instead:
 

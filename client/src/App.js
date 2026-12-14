@@ -73,7 +73,7 @@ function App() {
                     <HomeLayout />
                     </ProtectedRoute>
 	            }>
-	    <Route index element={<h1>Admin Dashboard</h1>} />
+	    <Route index element={<h1>Welcome to Admin Home</h1>} />
 	    <Route path="database" element={<Database />} />
 	    <Route path="staff-accounts" element={<StaffAccounts />} />
 	    <Route path="organization" element={<Organization />} />
@@ -82,30 +82,30 @@ function App() {
             </Route>
 
 	{/* staff */}
-            <Route
-	path="/staff"
-	element={
-		<ProtectedRoute allowedRoles={['staff', 'admin']}>
-		<HomeLayout />
-		</ProtectedRoute>
-	}
-            >
-            <Route index element={<Home />} />
-	    <Route path="calendar" element={<Calendar />} />
-	    <Route path="volunteers" element={<Volunteers />} />
-	    <Route path="contacts" element={<ContactPage />} />
-	    <Route path="donations" element={<DonationLog />} />
+    <Route
+        path="/staff"
+        element={
+            <ProtectedRoute allowedRoles={['staff', 'admin']}>
+            <HomeLayout />
+            </ProtectedRoute>
+	    }
+    >
+        <Route index element={<Home />} />
+            <Route path="calendar" element={<Calendar />} />
+            <Route path="volunteers" element={<Volunteers />} />
+            <Route path="contacts" element={<ContactPage />} />
+	        <Route path="donations" element={<DonationLog />} />
             <Route path="deductions" element={<Deductions />} />
             <Route path="logs" element={<ViewLogs />} />
             <Route path="logs/donation" element={<LogDonation />} />
             <Route path="logs/deduction" element={<LogDeduction />} />
-	    <Route path="recipes" element={<Recipes />} />
+	        <Route path="recipes" element={<Recipes />} />
             <Route path="recipes/add" element={<AddRecipe />} />
-	    <Route path='email' element={<Email />} />
+	        <Route path='email' element={<Email />} />
             <Route path="account" element={<MyAccount />} />
 
-	    <Route path="inventory" element={<Inventory />} />
-	    <Route path="inventory/add" element={<AddItem />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="inventory/add" element={<AddItem />} />
             <Route path="inventory/edit/:batch_id" element={<EditItem />} />
 
             <Route path="storages" element={<Storages />} />
