@@ -118,10 +118,11 @@ const StaffAccounts = () => {
                       disabled={isLastAdmin}
                       onClick={() => changeRole(p, role)}
                       style={{
-                        background: p.role === role ? '#c5e4ff' : 'white',
-                        fontWeight: p.role === role ? 'bold' : 'normal',
-                        border: '1px solid #999',
+                        background: p.role === role ? '#d9f2d9' : '#e5e7eb',
+                        color: p.role === role ? '#166534' : '#374151',
+                        border: `1px solid ${p.role === role ? '#86c98b' : '#9ca3af'}`,
                         borderRadius: 6,
+                        fontWeight: p.role === role ? 'bold' : 'normal',
                         marginRight: 4,
                         cursor: isLastAdmin ? 'not-allowed' : 'pointer',
                         opacity: isLastAdmin ? 0.5 : 1,

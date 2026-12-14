@@ -154,7 +154,18 @@ const ContactPageAdmin = () => {
               <td>{c.email || '-'}</td>
               <td>{c.type}</td>
               <td>
-                <button type="button" onClick={() => togglePreference(c)} title="Click to change">
+                <button 
+                  type="button" 
+                  onClick={() => togglePreference(c)} 
+                  title="Click to change"
+                  style = {{
+                    background: c.email_opt_out ? '#e5e7eb' : '#d9f2d9',
+                    color: c.email_opt_out ? '#374151' : '#166534',
+                    border: `1px solid ${c.email_opt_out ? '#9ca3af' : '#86c98b'}`,
+                    borderRadius: 12,
+                    padding: '2px 12px',
+                    cursor: 'pointer',
+                  }}>
                   {c.email_opt_out ? 'Unsubscribed' : 'Subscribed'}
                 </button>
               </td>
