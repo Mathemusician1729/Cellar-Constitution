@@ -512,6 +512,7 @@ app.get("/external-contacts", (req,res)=>{
         h.household_size,
         mc.contact_external_id AS main_contact_id,
         mc_ec.name AS main_contact_name,
+        c.email_opt_out as email_opt_out,
         CASE
             WHEN h.household_id IS NOT NULL THEN 'Household'
             WHEN s.supplier_id IS NOT NULL THEN 'Supplier'
@@ -527,6 +528,7 @@ app.get("/external-contacts", (req,res)=>{
     LEFT JOIN external_org o ON ec.external_id = o.org_id
     LEFT JOIN main_contact_ext mc ON mc.org_external_id = ec.external_id
     LEFT JOIN external_contact mc_ec ON mc_ec.external_id = mc.contact_external_id
+    JOIN contact c on c.email = ec.email
     `
     db.query(q,(err,data)=>{
 	if(err) return res.json(err)
@@ -709,11 +711,85 @@ app.delete("/external-contacts/:id", async (req, res) => {
     )
 
     const {email} = contacts[0]
-    await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
-    await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
-    await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
-    await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
-    await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
+
+    // delete membership and organization relationships first
+    // delete from main_contact_ext table
+    await p.query( 
+        "DELETE FROM main_contact_ext WHERE org_external_id = ? OR contact_external_id = ?",
+        [externalId, externalId]
+    )
+
+    // delete from has_contacts_ext table
+    await p.query(
+        "DELETE FROM has_contacts_ext WHERE org_external_id", 
+        [externalId, externalId]
+    )
+
+    // delete any related log items (distribution, donations, purcahses)
+    // distributed item
+    await p.query(
+        "DELETE FROM distributed_item WHERE external_id = ?"
+        , [externalId]
+    )
+
+    // purchased item + seller
+    await p.query( // delete from item_purcahsed table
+        "DELETE FROM item_purchased WHERE seller_id = ?", 
+        [externalId]
+    )
+
+    await p.query( // delete from seller table
+      "DELETE FROM seller WHERE seller_id = ?",
+      [externalId]
+    )
+
+    // donated item
+    await p.query( // delete from item_donated table
+      "DELETE FROM item_donated WHERE donor_id = ?",
+      [externalId]
+    )
+
+    await p.query( // delete from monetary_donation table
+      "DELETE FROM monetary_donation WHERE donor_id = ?",
+      [externalId]
+    )
+
+    await p.query( // delete from item_donor
+      "DELETE FROM item_donor WHERE donor_id = ?",
+      [externalId]
+    )
+
+    // delete from contact records, and surrogate key
+    await p.query(
+      "DELETE FROM ext_id_surrogate_key WHERE external_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM household WHERE household_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM external_org WHERE org_id = ?",
+      [externalId]
+    )
+    
+    await p.query(
+      "DELETE FROM supplier WHERE supplier_id = ?",
+      [externalId]
+    )
+
+    await p.query(
+      "DELETE FROM donor WHERE donor_id = ?",
+      [externalId]
+    )
+
+    // delete from general external contact
+    await p.query(
+      "DELETE FROM external_contact WHERE external_id = ?",
+      [externalId]
+    )
 
     if (email) {
         await p.query(
@@ -756,7 +832,7 @@ app.put("/external-contacts/:id/main-contact", async (req, res) => {
     await p.query(
         'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
     );
-    
+
     // if contact is selected, 
     if (contactId !== null) {
         await p.query( // query 1
@@ -823,6 +899,20 @@ app.delete("/external-contacts/:id/members/:contactid", async(req, res) => {
     await p.commit()
     return res.json({message: "Member removed from organization/household"})
 });
+
+// set email preference
+app.put("/external-contacts/:id/email-pref", (req, res) => {
+    db.query(`
+        UPDATE contact c
+        JOIN external_contact ec ON ec.email = c.email
+        SET c.email_opt_out = ?
+        WHERE ec.external_id = ? 
+    `, [req.body.email_opt_out ? 1: 0, req.params.id])
+    return res.json({message : 'Successfully updated email preference'})
+})
+
+// ========================= internal contacts (for admin) ===========================
+// get all 
 
 // ========================= volunteer ===========================
 // read/get staff 
