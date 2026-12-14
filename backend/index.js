@@ -25,6 +25,39 @@ const db = mysql.createConnection({
 
 // ========================= passwords ===========================
 
+// get salt for email
+app.get("/get-salt/:email", async (req, res) => {
+    const p = db.promise();
+    await p.beginTransaction();
+    const data = await p.query("SELECT salt FROM internal_contact WHERE email=?", req.params.email)
+
+    await p.commit
+    return res.json(data)
+    	
+})
+
+// compare-hash
+app.post("/check-password/:email", async (req, res) => {
+    const p = db.promise()
+    await p.beginTransaction()
+    const [[server_hash_obj]] = (await p.query("SELECT sha256sum FROM internal_contact WHERE email=?", req.params.email))
+    const server_hash = server_hash_obj.sha256sum
+    
+    await p.commit()
+
+    await req
+    //console.log(req.body.client_hash)
+    //console.log(server_hash)
+    
+    if (server_hash === req.body.client_hash){
+	return res.json({message: "success"})
+    }
+    else{
+	return res.json({message: "failure"})
+    }
+    	
+})
+
 // register organization
 app.put("/register-organization", async (req, res) => {
     const p = db.promise()

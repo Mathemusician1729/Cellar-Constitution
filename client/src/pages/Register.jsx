@@ -47,10 +47,13 @@ const Register = () =>  {
 		else{
 		    // compute hash and salt
 
-		    const password = encoder.encode(login.password1);
-		    const salt = generateSalt(16)
+		    const password = encoder.encode(login.password1); // Uint8Array
+		    const salt = generateSalt(16) // Uint8array
 		    console.log(salt.toHex())
-		    const sha256sum = await window.crypto.subtle.digest("SHA-256", encoder.encode(password+salt).buffer)
+		    var toHash = new Uint8Array(password.length + salt.length)
+		    toHash.set(password)
+		    toHash.set(salt, password.length)
+		    const sha256sum = await window.crypto.subtle.digest("SHA-256", toHash)
 		    
 		    const data = {email: login.email, sha256sum: (new Uint8Array(sha256sum)).toHex() , salt: salt.toHex()}
 		    console.log(data)
