@@ -34,8 +34,13 @@ const EditStorage = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.put("http://localhost:8080/storages/"+storage_name, storage)
-	    navigate("/staff/storages")
+	    const res = await axios.put("http://localhost:8080/storages/"+storage_name, storage)
+	     if (res.data === "Storage updated successfully."){
+		navigate("/staff/storages")
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+	    }
 	}
 	catch(err){
 	    console.log(err)

@@ -16,8 +16,13 @@ const AddStorage = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/storages", storage)
-	    navigate("/staff/storages")
+	    const res = await axios.post("http://localhost:8080/storages", storage)
+	     if (res.data === "Storage added successfully."){
+		navigate("/staff/storages")
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+	    }
 	}
 	catch(err){
 	    console.log(err)

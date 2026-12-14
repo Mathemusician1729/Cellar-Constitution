@@ -1736,7 +1736,7 @@ app.put("/item-types/:type_name", (req, res)=>{
 
     db.query(q,[...values,type_name], (err,data)=>{
 	if(err) return res.json(err)
-	return res.json("Item Type updated successfully.")
+	return res.json("Item type updated successfully.")
     })
 })
 

@@ -55,7 +55,7 @@ const EditItemType = () => {
 	e.preventDefault()
 	
 	try{
-	    await axios.put("http://localhost:8080/item-types/"+type_name, itemType)
+	    const res = await axios.put("http://localhost:8080/item-types/"+type_name, itemType)
 	    if(dfs_changed){
 
 		// delete existing dietary flags for this item type
@@ -65,7 +65,13 @@ const EditItemType = () => {
 		    await axios.post("http://localhost:8080/dietary-flags", data)
 		}
 	    }
-	    navigate("/staff/item-types")
+	    if (res.data === "Item type updated successfully."){
+		navigate("/staff/item-types")
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+	    }
+	   
 	}
 	catch(err){
 	    console.log(err)

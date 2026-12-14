@@ -37,8 +37,13 @@ const EditItem = () => {
 	e.preventDefault()
 	try{
 	    const res = await axios.put("http://localhost:8080/inventory/"+batch_id, item)
-	    console.log(res)
-	    navigate("/staff/inventory")
+	    //console.log(res)
+	    if (res.data === "Stored item updated successfully."){
+		navigate("/staff/inventory")
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+	    }
 	}
 	catch(err){
 	    console.log(err)

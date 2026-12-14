@@ -21,12 +21,19 @@ const AddItemType = () => {
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    await axios.post("http://localhost:8080/item-types", itemType)
+	    
+	    const res = await axios.post("http://localhost:8080/item-types", itemType)
+	    console.log(res)
 	    for(let i=0; i<df.length; i++){
 		const data = {item_type_name: itemType.type_name, dietary_flag: df[i]}
 		await axios.post("http://localhost:8080/dietary-flags", data)
 	    }
-	    navigate("/staff/item-types")
+	    if (res === "Item type added successfully." || res.data === "Item type added successfully."){
+		navigate("/staff/item-types")
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+	    }
 	}
 	catch(err){
 	    console.log(err)

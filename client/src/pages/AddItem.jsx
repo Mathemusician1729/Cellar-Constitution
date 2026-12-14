@@ -14,27 +14,35 @@ const AddItem = () => {
 
     const navigate = useNavigate()
     const handleClick = async e =>{
-		e.preventEvent?.()
-		e.preventDefault()
+	e.preventEvent?.()
+	e.preventDefault()
 
-		if (storedItem.quantity <= 0) {
-			alert("Quantity must be greater than 0.")
-			return
-		}
-		try{
-			await axios.post("http://localhost:8080/inventory", storedItem)
-			navigate("/staff/inventory")
-		}
-		catch(err){
-			console.log(err)
-		}
+	if (storedItem.quantity <= 0) {
+	    alert("Quantity must be greater than 0.")
+	    return
+	}
+	try{
+	    const res = await axios.post("http://localhost:8080/inventory", storedItem)
+	    //console.log(res.data)
+	    if(res.data === "Stored item added successfully."){
+		navigate("/staff/inventory")
+		return
+	    }
+	    else{
+		window.alert(res.data.sqlMessage)
+		return
+	    }
+	}
+	catch(err){
+	    console.log(err)
+	}
     }
 
     const handleChange = (e) => {
 	setStoredItem((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    console.log(storedItem)
+    //console.log(storedItem)
     return (
 	<div className='form'>
 	    <h1>Add New Item</h1>
@@ -43,7 +51,7 @@ const AddItem = () => {
 	    <input type="date" placeholder='Date received' onChange={handleChange} name="date_received"/>
 	    <input type="date" placeholder='Expiration date' onChange={handleChange} name="expiration_date"/>
 	    <input type="text" placeholder='Storage name' onChange={handleChange} name="storage_name"/>
-	     <button className="formButton" onClick={handleClick}>Add</button>
+	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>
 	
     )
