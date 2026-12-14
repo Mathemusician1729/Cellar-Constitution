@@ -56,9 +56,10 @@ const Register = () =>  {
 		    console.log(data.email, new Uint8Array(data.sha256sum).toHex(), new Uint8Array(data.salt).toHex())
 		    const res2 = await axios.put("http://localhost:8080/register-organization", data)
 		    console.log(res2)
-		    if (res.data.length > 0 && res.data[0] == "success"){
+		    if (res2.data === "success"){
 			window.alert("Organization registered successfully. You can now log in.")
 		    }
+		    
 		    navigate("/")
 		}
 	    }

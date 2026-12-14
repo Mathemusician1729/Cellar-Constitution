@@ -49,7 +49,7 @@ CREATE TABLE volunteer (
 );
 
 
-CREATE TABLE admin (
+CREATE TABLE `admin` (
     internal_id INT NOT NULL PRIMARY KEY,
     FOREIGN KEY (internal_id) REFERENCES staff(internal_id)
 );

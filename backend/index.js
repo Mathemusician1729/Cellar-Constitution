@@ -38,7 +38,7 @@ VALUES (?)`
     })
 
     // insert email, login, password into internal contact
-    const q2 = `INSERT INTO internal_contact (email, sha256sum, salt)
+    const q2 = `INSERT INTO internal_contact (internal_id, email, sha256sum, salt)
 VALUES (?)`
 
     const values = [
@@ -47,6 +47,15 @@ VALUES (?)`
 	req.body.salt
     ]
     db.query(q2,[values], (err,data)=>{
+	if(err) return res.json(err)
+	
+    })
+
+        // insert email, login, password into internal contact
+    const q3 = "INSERT INTO \`admin\` (internal_id) VALUES (1)"
+
+   
+    db.query(q3, (err,data)=>{
 	if(err) return res.json(err)
 	
     })
