@@ -31,7 +31,7 @@ app.get("/get-salt/:email", async (req, res) => {
     await p.beginTransaction();
     const data = await p.query("SELECT salt FROM internal_contact WHERE email=?", req.params.email)
 
-    await p.commit
+    await p.commit()
     return res.json(data)
     	
 })
@@ -109,9 +109,9 @@ app.put("/register-organization", async (req, res) => {
 app.get("/is-registered/:email", async (req, res) => {
     const q =
 	  `SELECT email
-FROM internal_contact AS IC
-WHERE email= ?`
-    
+        FROM internal_contact AS IC
+        WHERE email= ?`
+            
     db.query(q,req.params.email, (err,data)=>{
 	if(err) return res.json(err)
 	return res.json(data)
@@ -127,22 +127,22 @@ app.post("/login", async (req, res) => {
     const p = db.promise()
     const account = await p.query(
 	`SELECT
-            ic.internal_id,
-            ic.email,
-            ic.sha256sum,
-            ic.salt,
-            CASE
-                WHEN a.internal_id IS NOT NULL THEN 'admin'
-                WHEN s.internal_id IS NOT NULL THEN 'staff'
-                WHEN v.internal_id IS NOT NULL THEN 'volunteer'
-                ELSE NULL
-            END AS account_role
-            FROM internal_contact ic
-            LEFT JOIN admin a ON a.internal_id = ic.internal_id
-            LEFT JOIN staff s ON s.internal_id = ic.internal_id
-            LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
-            WHERE LOWER(ic.email) = LOWER(?)
-            LIMIT 1`,
+        ic.internal_id,
+        ic.email,
+        ic.sha256sum,
+        ic.salt,
+        CASE
+            WHEN a.internal_id IS NOT NULL THEN 'admin'
+            WHEN s.internal_id IS NOT NULL THEN 'staff'
+            WHEN v.internal_id IS NOT NULL THEN 'volunteer'
+            ELSE NULL
+        END AS account_role
+        FROM internal_contact ic
+        LEFT JOIN admin a ON a.internal_id = ic.internal_id
+        LEFT JOIN staff s ON s.internal_id = ic.internal_id
+        LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
+        WHERE LOWER(ic.email) = LOWER(?)
+        LIMIT 1`,
 	[email]
     )
 
@@ -153,36 +153,38 @@ app.post("/login", async (req, res) => {
 // ========================= dashboards ===========================
 // staff dashboard 
 app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items for staff
-    const p = db.promise()
-    // get shifts scheduled for today
+    const p = db.promise() // use promise() to execute queries in order along with await/async (source: https://sidorares.github.io/node-mysql2/docs#using-promise-wrapper)
+    
+    // card values
+    // get number of shifts scheduled for today
     const [[shiftsToday]] = await p.query(
 	"SELECT COUNT(*) AS shiftCount FROM volunteer_shift WHERE date = CURDATE()"
     )
 
-    // items expiring within 7 days 
+    // get all items expiring within 7 days 
     const [[expiring]] = await p.query(`
         SELECT COUNT(*) AS expiryCount
         FROM stored_food_item sf
         JOIN stored_item si ON si.batch_id = sf.batch_id
         WHERE si.quantity > 0
             AND sf.expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY`
-				      )
+		)
 
-    // total money donated this month
+    // get total money donated this month
     const [[money]] = await p.query(`
         SELECT SUM(amount) AS monthTotal
         FROM monetary_donation
         WHERE YEAR(timestamp) = YEAR(CURDATE()) AND MONTH(TIMESTAMP) = MONTH(CURDATE())`
 				   )
 
-    // item donations this month
+    // get total # of item donations this month
     const [[items]] = await p.query(`
         SELECT COUNT(*) AS monthCount
         FROM item_donated
         WHERE YEAR(date_donated) = YEAR(CURDATE()) AND MONTH(date_donated) = MONTH(CURDATE())`
 				   )
 
-    // volunteer hours total across x volunteers
+    // get volunteer hours total across x volunteers
     const [[hours]] = await p.query(`
         SELECT
             SUM(TIME_TO_SEC(TIMEDIFF(end_timestamp, start_timestamp))) / 3600 AS hours,
@@ -192,7 +194,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
             AND date <= CURDATE()`
 				   )
 
-    // today's shifts with how many volunteers are signed up and the supervisor name
+    // get today's shifts with how many volunteers are signed up and the supervisor name
     const [todaysShifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -215,7 +217,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         ORDER BY vs.start_timestamp`
 					)
 
-    // list of items expiring soon (within the week)
+    // get list of items expiring soon (within the week/next 7 days)
     const [expiringSoon] = await p.query(`
         SELECT
             si.batch_id,
@@ -233,7 +235,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 
     // return requested dashboard items as a json
     return res.json({
-	stats: {
+	stats: { // stat card values
 	    shiftsToday: shiftsToday.shiftCount,
 	    expiringBatches: expiring.expiryCount,
 	    donationsTotal: Number(money.monthTotal),
@@ -241,50 +243,49 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 	    volunteerHours: Math.round(Number(hours.hours)),
 	    activeVolunteers: hours.volunteers
 	},
-	todaysShifts,
-	expiringSoon
+        todaysShifts,
+        expiringSoon
     })
 });
 
 // volunteer dashboard
 app.get("/dashboard/volunteer/:id", async (req, res) => {
     const p = db.promise()
-    const identifier = req.params.id
-    let id
+    const identifier = req.params.id // request volunteer internal id from db
 
-    if (Number.isInteger(Number(identifier))) {
-	id = Number(identifier)
-    } else {
+    // assign requested id as variable 
+    let id
+    if (Number.isInteger(Number(identifier))) { // assign identifier (numeric) to id variable
+	    id = Number(identifier)
+    } else { // otherwise, use email identifier to store id
 	const [[volunteerId]] = await p.query(`
         SELECT ic.internal_id
         FROM internal_contact ic
         JOIN volunteer v ON v.internal_id = ic.internal_id
         WHERE ic.email = ?`, [identifier])
 
-	if (!volunteerId) return res.status(404).json({ error: "Volunteer not found" })
 	id = volunteerId.internal_id
     }
 
-    if (!Number.isInteger(id) || id < 1) {
-	return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
-
-    // the volunteer and their supervisor's contact details
+    // get the current logged in volunteer and their supervisor's contact details
     const [[me]] = await p.query(`
       SELECT
         c.name,
         v.hours_worked,
-        sc.name         AS supervisor_name,
-        sc.email        AS supervisor_email,
+        sc.name AS supervisor_name,
+        sc.email AS supervisor_email,
         sc.phone_number AS supervisor_phone
       FROM volunteer v
       JOIN internal_contact ic  ON ic.internal_id = v.internal_id
-      JOIN contact c            ON c.email = ic.email
+      JOIN contact c ON c.email = ic.email
       JOIN internal_contact sic ON sic.internal_id = v.supervisor_id
-      JOIN contact sc           ON sc.email = sic.email
+      JOIN contact sc ON sc.email = sic.email
       WHERE v.internal_id = ?`, [id])
 
-    // a shift counts as "completed" once its end time has passed
+    // get completed shifts for that voliunteer
+    // CURDATE(): https://www.w3schools.com/sql/func_mysql_curdate.asp
+    // TIMEDIFF(): https://www.w3schools.com/sql/func_mysql_timediff.asp
+    // TIMESTAMP(): https://www.w3schools.com/sql/func_mysql_timestamp.asp
     const [[stats]] = await p.query(`
       SELECT
         SUM(CASE
@@ -296,7 +297,7 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       FROM scheduled_for
       WHERE v_id = ?`, [id])
 
-    // shifts that haven't ended yet, with each shift's manager
+    // get upcoming shifts and each shift's manager
     const [upcomingShifts] = await p.query(`
       SELECT
         sf.task_name AS role,
@@ -319,19 +320,20 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
       ORDER BY sf.date, sf.start_timestamp
       LIMIT 10`, [id])
 
+    // get requested values as a json
     return res.json({
-	name: me.name,
-	totalHours: me.hours_worked,
-	hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
-	shiftsToday: Number(stats.shifts_today) || 0,
-	shiftsCompleted: Number(stats.shifts_completed) || 0,
-	nextShift: upcomingShifts[0] || null,
-	upcomingShifts,
-	supervisor: {
-	    name: me.supervisor_name,
-	    email: me.supervisor_email,
-	    phone: me.supervisor_phone,
-	},
+        name: me.name,
+        totalHours: me.hours_worked,
+        hoursThisMonth: Math.round(Number(stats.hours_this_month) * 10) / 10,
+        shiftsToday: Number(stats.shifts_today) || 0,
+        shiftsCompleted: Number(stats.shifts_completed) || 0,
+        nextShift: upcomingShifts[0] || null,
+        upcomingShifts,
+        supervisor: { // supervisor details
+            name: me.supervisor_name,
+            email: me.supervisor_email,
+            phone: me.supervisor_phone,
+        },
     })
 });
 
@@ -339,6 +341,10 @@ app.get("/dashboard/volunteer/:id", async (req, res) => {
 // get all shifts from calendar
 app.get("/shifts", async (req, res) => {
     const p = db.promise()
+
+    // get shift information (task name, date/time, location, etc.)
+    // DATE_FORMAT(): 
+    // TIME_FORMAT(): https://www.w3schools.com/sql/func_mysql_time_format.asp
     const [shifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -367,8 +373,9 @@ app.get("/shifts", async (req, res) => {
             vs.manager_id,
             mc.name
         ORDER BY vs.date, vs.start_timestamp`
-				  )
+	)
 
+    // get all assigned volunteers to the shifts
     const [volunteers] = await p.query(`
         SELECT
             sf.task_name AS role,
@@ -381,49 +388,45 @@ app.get("/shifts", async (req, res) => {
         FROM scheduled_for sf
         JOIN internal_contact ic ON ic.internal_id = sf.v_id
         JOIN contact c ON c.email = ic.email`
-				      )
+	)
     
-    // 
+    // maps volutneers to their assigned shifts together
     const result = shifts.map((shift) => ({
 	...shift,
-	volunteers: volunteers
-	    .filter((v) =>
+	volunteers: volunteers.filter((v) => // filter volunteers who have match shift details 
 		v.role === shift.role &&
-		    v.date === shift.date &&
-		    v.start_time === shift.start_time &&
-		    v.end_time === shift.end_time &&
-		    v.location === shift.location
-	    ).map((v) => ({ id: v.v_id, name: v.name })),
+        v.date === shift.date &&
+        v.start_time === shift.start_time &&
+        v.end_time === shift.end_time &&
+        v.location === shift.location
+	).map((v) => ({ id: v.v_id, name: v.name })), 
     }))
-    return res.json(result)
+
+    // return mapped volunteers and gets assigned volunteers/which shifts they are assigned to 
+    return res.json(result) 
 });
 
 // get shifts for specific volunteer
 app.get("/shifts/volunteer/:identifier", async (req, res) => {
     const p = db.promise()
-    const identifier = req.params.identifier
-    let volunteerId
+    const identifier = req.params.identifier // request volunteer id
 
+    // store in a variable
+    let volunteerId
     if (Number.isInteger(Number(identifier))) {
 	volunteerId = Number(identifier)
     } else {
 	const [[match]] = await p.query(`
-            SELECT ic.internal_id
-            FROM internal_contact ic
-            JOIN volunteer v ON v.internal_id = ic.internal_id
-            WHERE ic.email = ?`,
-					[identifier]
-				       )
-	if (!match) {
-	    return res.status(404).json({ error: "Volunteer not found" })
-	}
+        SELECT ic.internal_id
+        FROM internal_contact ic
+        JOIN volunteer v ON v.internal_id = ic.internal_id
+        WHERE ic.email = ?`,
+	    [identifier]
+	)
 	volunteerId = match.internal_id
     }
 
-    if (!Number.isInteger(volunteerId) || volunteerId < 1) {
-	return res.status(400).json({ error: "Invalid volunteer ID" })
-    }
-
+    // get all shifts the selected volunteer is assigned to 
     const [shifts] = await p.query(`
         SELECT
             vs.task_name AS role,
@@ -444,9 +447,10 @@ app.get("/shifts/volunteer/:identifier", async (req, res) => {
         LEFT JOIN contact mc ON mc.email = mi.email
         WHERE sf.v_id = ?
         ORDER BY vs.date, vs.start_timestamp`,
-				   [volunteerId]
-				  )
+		[volunteerId]
+	)
 
+    // get all volunteers (including themselves) who are assigned to this volunteer's shift
     const [volunteers] = await p.query(`
         SELECT
             sf.task_name AS role,
@@ -462,33 +466,37 @@ app.get("/shifts/volunteer/:identifier", async (req, res) => {
         WHERE sf.task_name IN (
             SELECT task_name FROM volunteer_shift
         )`,
-				      )
+	)
 
+    // map volunteers to their assigned shifts 
     const result = shifts.map((shift) => ({
 	...shift,
-	volunteers: volunteers
-	    .filter((v) =>
+	volunteers: volunteers.filter((v) =>
 		v.role === shift.role &&
-		    v.date === shift.date &&
-		    v.start_time === shift.start_time &&
-		    v.end_time === shift.end_time &&
-		    v.location === shift.location
+        v.date === shift.date &&
+        v.start_time === shift.start_time &&
+        v.end_time === shift.end_time &&
+        v.location === shift.location
 	    ).map((v) => ({ id: v.v_id, name: v.name })),
     }))
 
-    return res.json(result)
+    return res.json(result) // return volunteers and assigned shifts
 });
 
 // add a shift, assign volunteers
 app.post("/shifts", async (req, res) => {
     const {role, date, start_time, end_time, location, manager_id, volunteer_ids} = req.body
     const p = db.promise()
+    // start transaction
     await p.beginTransaction()
+
+    // insert shift's task name into volunteer_task table
     await p.query(
 	"INSERT INTO volunteer_task (task_name) VALUES (?)",
 	[role]
     )
 
+    // get shift supervisor's id and store as variable
     if (manager_id) {
 	await p.query(
 	    "SELECT internal_id FROM staff WHERE internal_id = ?",
@@ -496,39 +504,34 @@ app.post("/shifts", async (req, res) => {
 	)
     }
 
+    // insert details into volunteer_shift
     await p.query(`
         INSERT INTO volunteer_shift
             (task_name, manager_id, date, start_timestamp, end_timestamp, location)
         VALUES (?, ?, ?, ?, ?, ?)`,
-		  [
-		      role,
-		      manager_id,
-		      date,
-		      start_time,
-		      end_time,
-		      location,
-		  ]
-		 )
+		  [role, manager_id, date, start_time, end_time, location,]
+	)
 
-    const ids = [...new Set((Array.isArray(volunteer_ids) ? volunteer_ids : [])
-			    .map(Number)
-			    .filter((id) => Number.isInteger(id) && id > 0))]
+    // make empty list of all volunteer ids 
+    const ids = [...new Set((Array.isArray(volunteer_ids) ? volunteer_ids : []).map(Number).filter((id) => Number.isInteger(id) && id > 0))]
 
+    // then get id values from the database
     for (const volunteerId of ids) {
 	await p.query(
 	    "SELECT internal_id FROM volunteer WHERE internal_id = ?",
 	    [volunteerId]
 	)
 
+    // insert v_id and other details into the scheduled_for table
 	await p.query(`
-            INSERT INTO scheduled_for
-                (v_id, task_name, date, start_timestamp, end_timestamp, location)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-		      [volunteerId, role, date, start_time, end_time, location]
-		     )
+        INSERT INTO scheduled_for
+            (v_id, task_name, date, start_timestamp, end_timestamp, location)
+        VALUES (?, ?, ?, ?, ?, ?)`,
+        [volunteerId, role, date, start_time, end_time, location]
+    )
     }
     await p.commit()
-    return res.status(201).json({ message: "Shift added" })
+    return res.status(201).json({ message: "Shift added" }) 
 });
 
 // update shift
@@ -552,14 +555,14 @@ app.put("/shifts", async(req, res) => {
 		 )
 
     // replace volunteer list with updated volunteers
-    // delete old
+    // delete old entries from scheduled_for
     await p.query(`
         DELETE FROM scheduled_for
         WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`,
 		  [role, date, start_time, end_time, location]
 		 )
 
-    // insert new
+    // insert new entries
     const ids = [...new Set((volunteer_ids || []).map(Number).filter((id) => id > 0))]
     for (const id of ids) {
 	await p.query(
@@ -577,9 +580,11 @@ app.put("/shifts", async(req, res) => {
 app.delete("/shifts", async(req, res) => {
     const {role, date, start_time, end_time, location} = req.body
     const p = db.promise()
+
+    // delete shift from volunteer_shift table
     await p.query(
 	`DELETE FROM volunteer_shift
-        WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`,
+    WHERE task_name = ? AND date = ? AND start_timestamp = ? AND end_timestamp = ? AND location = ?`,
 	[role, date, start_time, end_time, location]
     )
     return res.json({message: 'Shift Deleted'})
@@ -633,8 +638,8 @@ app.get("/external-contacts", (req,res)=>{
 // insert contact
 app.post("/external-contacts", async (req, res) => {
     const {type, email, phone_number, name, address, email_opt_out, household_size} = req.body;
-    const p = db.promise(); // create a promise-based connection to use await 
-    await p.beginTransaction();
+    const p = db.promise()
+    await p.beginTransaction() // begin transaction
 
     // insert into contact first
     await p.query(
@@ -647,7 +652,7 @@ app.post("/external-contacts", async (req, res) => {
 	"INSERT INTO external_contact (email, phone_number, name, address) VALUES (?, ?, ?, ?)",
 	[email, phone_number, name, address]
     );
-    const externalId = insertResult.insertId; // get externalID from new contact to insert into remaining tables below
+    const externalId = insertResult.insertId; // get external_id from new contact to insert into remaining tables below
 
     // insert into contactTypes
     // donor
@@ -697,11 +702,7 @@ app.post("/external-contacts", async (req, res) => {
     } 
 
     await p.commit();
-    return res.status(201).json({
-	message: "Contact added successfully",
-	externalId,
-	type,
-    });
+    return res.status(201).json({message: "Contact added successfully",});
 });
 
 // update contact
@@ -715,6 +716,7 @@ app.put("/external-contacts/:id", async (req, res) => {
 	"SELECT email FROM external_contact WHERE external_id = ?",
 	[req.params.id]
     )
+
     if (email !== currentEmail.email) { // if email is different from the current email, run update
 	await p.query(
 	    "UPDATE contact SET email = ? WHERE email = ?",
@@ -735,58 +737,60 @@ app.put("/external-contacts/:id", async (req, res) => {
 	[name, phone_number || null, address || null, email_opt_out ? 1 : 0, req.params.id]
     )
 
-    // change types
-    if (type !== 'Household') {
+    // delete if any from the old contact type
+    if (type !== 'Household') { // hosuehold
 	await p.query("DELETE FROM household WHERE household_id = ?", [req.params.id])
     }
 
-    if (type !== 'Household' && type !== 'Organization') {
-	await p.query(
+    if (type !== 'Household' && type !== 'Organization') { // if old was household + organization
+	await p.query( // also delete from main_contact_ext
 	    "DELETE FROM main_contact_ext WHERE org_external_id = ? OR contact_external_id = ?",
 	    [req.params.id, req.params.id]
 	)
 
-	await p.query(
+	await p.query( // delete from has_contacts_ext
 	    "DELETE FROM has_contacts_ext WHERE org_external_id = ? OR contact_external_id = ?",
 	    [req.params.id, req.params.id]
 	)
 
-	await p.query(
+	await p.query( // delete from household
 	    "DELETE FROM household WHERE household_id = ?",
 	    [req.params.id]
 	)
 
-	await p.query(
+	await p.query( // delete from external_org 
 	    "DELETE FROM external_org WHERE org_id = ?",
 	    [req.params.id]
 	)
     }
-    if (type !== 'Donor') {
-	await p.query("DELETE FROM donor WHERE donor_id = ?", [req.params.id])
+
+    if (type !== 'Donor') { // if old was donor
+	    await p.query("DELETE FROM donor WHERE donor_id = ?", [req.params.id])
     }
-    if (type !== 'Supplier') {
-	await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
+    if (type !== 'Supplier') { // if old was supplier
+	    await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
     }
+    
     // add 
     if (type === 'Donor') {
-	await p.query("INSERT IGNORE INTO donor (donor_id) VALUES (?)", [req.params.id])
+	    await p.query("INSERT IGNORE INTO donor (donor_id) VALUES (?)", [req.params.id])
     }
     if (type === 'Supplier') {
-	await p.query("INSERT IGNORE INTO supplier (supplier_id) VALUES (?)", [req.params.id])
+	    await p.query("INSERT IGNORE INTO supplier (supplier_id) VALUES (?)", [req.params.id])
     }
     if (type === 'Organization' || type === 'Household') { // a household is also an organization
-	await p.query(
-	    "INSERT INTO external_org (org_id, org_name) VALUES (?, ?) ON DUPLICATE KEY UPDATE org_name = ?",
-	    [req.params.id, name, name]
-	)
+	    await p.query(
+            "INSERT INTO external_org (org_id, org_name) VALUES (?, ?) ON DUPLICATE KEY UPDATE org_name = ?",
+            [req.params.id, name, name]
+	    )
     }
 
     if (type === 'Household') {
-	const size = Number(household_size) >= 1 ? Number(household_size) : 1
-	await p.query(
-	    "INSERT INTO household (household_id, household_size) VALUES (?, ?) ON DUPLICATE KEY UPDATE household_size = ?",
-	    [req.params.id, size, size]
-	)
+        const size = Number(household_size) >= 1 ? Number(household_size) : 1
+        await p.query(
+            "INSERT INTO household (household_id, household_size) VALUES (?, ?) ON DUPLICATE KEY UPDATE household_size = ?",
+            [req.params.id, size, size]
+        )
     }
 
     await p.commit()
@@ -798,13 +802,13 @@ app.delete("/external-contacts/:id", async (req, res) => {
     const externalId = Number(req.params.id)
     const p = db.promise()
     await p.beginTransaction()
-    const [contacts] = await p.query(
 
+    // get the contact's email from database that needs to be deleted
+    const [contacts] = await p.query(
         "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
         [externalId]
     )
-
-    const {email} = contacts[0]
+    const {email} = contacts[0] // store contact email that you want to delete
 
     // delete membership and organization relationships first
     // delete from main_contact_ext table
@@ -885,6 +889,7 @@ app.delete("/external-contacts/:id", async (req, res) => {
       [externalId]
     )
 
+    // lastly delete from general contact table once other child ones have been deleted
     if (email) {
         await p.query(
             `DELETE FROM contact
@@ -919,25 +924,25 @@ app.put("/external-contacts/:id/main-contact", async (req, res) => {
     const p = db.promise()
     await p.beginTransaction()
 
-    const orgId = Number(req.params.id) // get 
-    const contactId = req.body.main_contact_id ? Number(req.body.main_contact_id) : null // get
+    const orgId = Number(req.params.id) // request organization id
+    const contactId = req.body.main_contact_id ? Number(req.body.main_contact_id) : null // request main contact's external id
 
     // remove current main contact
     await p.query(
-	'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
-    );
+	    'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
+    )
 
-    // if contact is selected, 
+    // if also setting new main contact, insert new main contact into both related tables
     if (contactId !== null) {
-	await p.query( // query 1
-	    "INSERT INTO main_contact_ext (org_external_id, contact_external_id) VALUES (?,?)",
-	    [orgId, contactId]
-	);
+        await p.query( // insert into main_contact_ext table
+            "INSERT INTO main_contact_ext (org_external_id, contact_external_id) VALUES (?,?)",
+            [orgId, contactId]
+        );
 
-	await p.query(
-	    "INSERT IGNORE INTO has_contacts_ext (org_external_id, contact_external_id) VALUES (?, ?)",
-	    [orgId, contactId]
-	);
+        await p.query( //
+            "INSERT IGNORE INTO has_contacts_ext (org_external_id, contact_external_id) VALUES (?, ?)",
+            [orgId, contactId]
+        );
     }
 
     await p.commit();
@@ -964,6 +969,7 @@ app.post("/external-contacts/:id/members", async (req, res) => {
     const orgId = Number(req.params.id)
     const contactId = Number(req.body.contact_id)
     const p = db.promise()
+
     await p.query(
 	`INSERT IGNORE INTO has_contacts_ext
             (org_external_id, contact_external_id)
@@ -978,13 +984,13 @@ app.delete("/external-contacts/:id/members/:contactid", async(req, res) => {
     const p = db.promise()
     await p.beginTransaction()
 
-    // delete from main contact table
+    // delete from main contact ext table
     await p.query(
 	"DELETE FROM main_contact_ext WHERE org_external_id = ? AND contact_external_id =?",
 	[req.params.id, req.params.contactid]
     )
 
-    // delete from has main contact table
+    // delete from has has contact ext table
     await p.query(
 	"DELETE FROM has_contacts_ext WHERE org_external_id = ? AND contact_external_id =?",
 	[req.params.id, req.params.contactid]
@@ -1039,6 +1045,7 @@ app.post("/accounts", async (req, res) => {
         [email, name, phone_number, address]
     )
 
+    // insert email into internal_contact then get the new id (auto creates due to AUTO_INCREMENT)
     const [result] = await p.query("INSERT INTO internal_contact (email) VALUES (?)", [email])
     const id = result.insertId
 
@@ -1077,17 +1084,20 @@ app.put("/accounts/:id/role", async (req, res) => {
     const p = db.promise()
     await p.beginTransaction()
 
+    // insert both admins and staff into staff records
     if (role === 'Admin' || role === 'Staff') {
-        await p.query ("DELETE FROM volunteer WHERE internal_id = ?", [req.params.id]) // delete staff role
-        await p.query ("INSERT IGNORE INTO staff (internal_id, salary) VALUES (?, 0)", [req.params.id])
+        await p.query ("DELETE FROM volunteer WHERE internal_id = ?", [req.params.id]) // delete previous volunteer role 
+        await p.query ("INSERT IGNORE INTO staff (internal_id, salary) VALUES (?, 0)", [req.params.id]) // insert staff account into staff table
     }
 
+    // insert admins into admin records
     if (role === 'Admin') {
         await p.query('INSERT IGNORE INTO admin (internal_id) VALUES (?)', [req.params.id])
     } else {
-        await p.query("DELETE FROM admin WHERE internal_id = ?", [req.params.id])
+        await p.query("DELETE FROM admin WHERE internal_id = ?", [req.params.id]) // if now not an admin, delete admin role
     }
 
+    // insert volunteers into volunteer records
     if (role === 'Volunteer') {
         // get a different supervisor with least assigned volunteers
         // when a staff member switches, then all volunteers get reassigned to this one
@@ -1123,20 +1133,39 @@ app.put("/accounts/:id", async (req, res) => {
     const p = db.promise()
     await p.beginTransaction()
 
+    // get current email as variable
     const [[current]] = await p.query(
         "SELECT email FROM internal_contact WHERE internal_id = ?", 
         [req.params.id]
     )
 
+    // update current email
     if (email !== current.email) {
-        await p.query(
-            "UPDATE contact SET email = ? WHERE email = ?", 
-            [email, current.email]
+        await p.query( // insert new email
+        `INSERT INTO contact
+            (email, name, phone_number, address)
+            VALUES (?, ?, ?, ?)`,
+        [email, name, phone_number || null, address || null]
+        )
+
+        await p.query( // update internal contact email
+            "UPDATE internal_contact SET email = ? WHERE internal_id = ?", 
+            [email, req.params.id]
+        )
+
+        await p.query( // delete previous email 
+            `DELETE FROM contact
+             WHERE email = ?
+             AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+             AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+            [current.email, current.email, current.email]
         )
     }
+
+    // update other details
     await p.query(
         "UPDATE contact SET name = ?, phone_number = ?, address = ? WHERE email = ?",
-        [name, phone_number, email, address]
+        [name, phone_number, address, email]
     )
 
     await p.commit()
@@ -1192,8 +1221,8 @@ app.post("/login/volunteer", async (req, res) => {
         JOIN internal_contact ic ON ic.internal_id = v.internal_id
         JOIN contact c ON c.email = ic.email
         WHERE LOWER(ic.email) = LOWER(?)`,
-					[email]
-				       )
+		[email]
+	)
     return res.json({
 	internal_id: volunteer.internal_id,
 	name: volunteer.name,
@@ -1252,21 +1281,23 @@ app.post("/volunteer", async (req, res) => {
 
 // update volunteer  
 app.put("/volunteer/:id", async (req, res) => {
-    const id = Number(req.params.id)
-    const { name, phone_number, address, supervisor_id, hours_worked } = req.body
-    const hours = Number(hours_worked)
+    const id = Number(req.params.id) // request volunteer id
+    const { name, phone_number, address, email, supervisor_id, hours_worked } = req.body
+    const hours = Number(hours_worked) 
 
     const p = db.promise()
     await p.beginTransaction()
 
-    await p.query("SELECT internal_id FROM volunteer WHERE internal_id = ?", [id])
+    // update selected volunteer's info
     await p.query(
-	`UPDATE contact c
+        `UPDATE contact c
             JOIN internal_contact ic ON ic.email = c.email
             SET c.name = ?, c.phone_number = ?, c.address = ?
             WHERE ic.internal_id = ?`,
-	[name, phone_number || null, address || null, id]
+        [name, phone_number || null, address || null, id]
     )
+
+    // update hours worked and supervisor
     await p.query(
 	"UPDATE volunteer SET hours_worked = ?, supervisor_id = ? WHERE internal_id = ?",
 	[hours, Number(supervisor_id), id]

@@ -13,7 +13,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 const API = 'http://localhost:8080'
 
 // variable to store features for an empty shift
-const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: '', manager: ''}
+const emptyShift = { date: '', start_time: '', location: '', end_time: '', role: '', volunteers: [], manager: ''}
 const locations = ['Main Warehouse', 'Front Desk', 'Community Kitchen', 'Delivery Van'] // placeholder locations
 const toEvent = (shift) => ({ // backend to frontend shifts
     id: `${shift.date}-${shift.start_time}-${shift.end_time}-${shift.location}-${shift.role}`,
@@ -25,7 +25,7 @@ const toEvent = (shift) => ({ // backend to frontend shifts
         location: shift.location,
         manager: shift.manager || '-',
         manager_id: shift.manager_id,
-        volunteers: (shift.volunteers || []).map((v) => v.name),
+        volunteers: (shift.volunteers || []).map((v) => ({id: v.id, name: v.name})),
         start: shift.start_time,
         end: shift.end_time,
     },
@@ -110,7 +110,7 @@ const Calendar = () => {
             location: selectShift.location,
             role: selectShift.role,
             manager: selectShift.manager_id ? String(selectShift.manager_id) : '',
-            volunteers: selectShift.volunteers.join(', '),
+            volunteers: selectShift.volunteers.map((volunteer) => volunteer.id),
         })
 
         setEditingShift({
@@ -149,7 +149,6 @@ const Calendar = () => {
     // handles adding a shift to the calendar
     const handleAdd = async (e) => {
         e.preventDefault()
-        const volunteerList = addShift.volunteers.split(',').map((v) => v.trim()).filter(Boolean)
 
         // RESTRICTIONS
         // insert any conditional checks/restrictions here for adding anything 
@@ -171,15 +170,13 @@ const Calendar = () => {
             return
         }
 
-        const volunteerIds = volunteerList
-            .map((name) => volunteers.find((v) => (v.name || '').toLowerCase() === name.toLowerCase()))
-            .filter(Boolean)
-            .map((v) => v.internal_id)
-
-        if (volunteerList.length > 0 && volunteerIds.length !== volunteerList.length) {
-            alert('A volunteer name did not match a registered volunteer')
-            return
-        }
+        const volunteerIds = [
+            ...new Set(
+                addShift.volunteers
+                .map(Number)
+                .filter((id) => Number.isInteger(id) && id > 0)
+            ),
+        ]
 
         try {
             const payload = {
@@ -218,10 +215,7 @@ const Calendar = () => {
         )
     }
 
-    // get counter for current # of volunteers signed up for a shift
-    const volunteerCount = addShift.volunteers.split(',').map((v) => v.trim()).filter(Boolean).length
-
-    // get actual calendar
+    // frontend actual calendar display
     return (
         <div>
             <title>Calendar | Cellar Constitution</title>
@@ -277,10 +271,52 @@ const Calendar = () => {
                                 </select>
                             </label>
                             <label>
-                                Volunteers ({volunteerCount})
-                                <input name="volunteers" value={addShift.volunteers} onChange={handleChange} />
-                            </label>
+                                Volunteers ({addShift.volunteers.length})
+                                <select value=""
+                                    onChange={(e) => {
+                                    const volunteerId = Number(e.target.value)
+                                    if (!volunteerId) return
+                                    setAddShift((previous) => ({
+                                        ...previous,
+                                        volunteers: previous.volunteers.includes(volunteerId)
+                                        ? previous.volunteers
+                                        : [...previous.volunteers, volunteerId]}))
+                                }}
+                                >
+                                    <option value="">Select volunteer to add</option>
 
+                                    {volunteers
+                                    .filter((person) => !addShift.volunteers.includes(person.internal_id))
+                                    .map((person) => (
+                                        <option key={person.internal_id} value={person.internal_id}>{person.name}</option>
+                                    ))}
+                                </select>
+
+                                {addShift.volunteers.map((volunteerId) => {
+                                    const person = volunteers.find(
+                                    (candidate) => candidate.internal_id === volunteerId
+                                    )
+
+                                    return (
+                                    <div key={volunteerId}>
+                                        {person?.name || `Volunteer ${volunteerId}`}
+
+                                        <button
+                                        type="button"
+                                        onClick={() =>
+                                            setAddShift((previous) => ({
+                                            ...previous,
+                                            volunteers: previous.volunteers.filter(
+                                                (id) => id !== volunteerId),
+                                            }))
+                                        }
+                                        >
+                                        Remove
+                                        </button>
+                                    </div>
+                                    )
+                                })}
+                                </label>
                             <div>
                                 <button type="button" onClick={closeAddShift}>Cancel</button>
                                 <button type="submit">{editingShift ? 'Save changes' : 'Add New Shift'}</button>
@@ -319,7 +355,7 @@ const Calendar = () => {
                         <p><strong>Manager:</strong> {selectShift.manager}</p>
                         <p>
                             <strong>Volunteers</strong> ({selectShift.volunteers.length}):{' '}
-                            {selectShift.volunteers.length > 0 ? selectShift.volunteers.join(', ') : 'none yet'}
+                            {selectShift.volunteers.length > 0 ? selectShift.volunteers.map((volunteer) => volunteer.name).join(', '): 'none yet'}
                         </p>
                         <div className="modal-buttons">
                             <button onClick={startEdit}>Edit</button>
