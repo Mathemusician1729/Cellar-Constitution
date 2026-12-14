@@ -58,6 +58,23 @@ app.post("/check-password/:email", async (req, res) => {
     	
 })
 
+// check if admin
+app.get("/check-registered", async (req, res) =>{
+    
+const q = "SELECT * FROM `admin`"
+    db.query(q, (err,data)=>{
+
+	console.log(data)
+	if(err) return res.json(err)
+	if(data.length > 0){
+	    return res.json({has_admin: true})}
+	else{
+	    return res.json({has_admin: false})
+	}
+	
+    })
+})
+
 // register organization
 app.put("/register-organization", async (req, res) => {
     const p = db.promise()
