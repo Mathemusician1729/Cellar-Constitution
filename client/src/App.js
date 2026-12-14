@@ -73,7 +73,7 @@ function App() {
                     <HomeLayout />
                     </ProtectedRoute>
 	            }>
-	    <Route index element={<h1>Admin Dashboard</h1>} />
+	    <Route index element={<h1>Welcome to Admin Home</h1>} />
 	    <Route path="database" element={<Database />} />
 	    <Route path="staff-accounts" element={<StaffAccounts />} />
 	    <Route path="organization" element={<Organization />} />

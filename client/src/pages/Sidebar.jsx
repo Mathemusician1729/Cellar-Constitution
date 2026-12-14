@@ -23,7 +23,6 @@ const mainLinks = [
     
 
     // admin
-    { to: '/admin', label: 'Organization', end: true, roles: ['admin'] },
     { to: '/admin/staff-accounts', label: 'Staff Accounts', roles: ['admin'] },
     { to: '/admin/contacts', label: 'Contacts & Email Preferences', roles: ['admin'] },
 ]
