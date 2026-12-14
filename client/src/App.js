@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./pages/ProtectedRoute";
 import "./style.css";
 
+import Register from "./pages/Register.jsx"
 // Staff
 import Calendar from "./pages/Calendar";
 import ContactPage from "./pages/ContactPage";
@@ -63,6 +64,7 @@ function App() {
             {/* login page */}
             <Route path="/" element={<Homepage />} />
             <Route path="/login/:role" element={<Login />} />
+	    <Route path="/register" element={<Register />} />
             <Route path="/volunteer-signup" element={< VolunteerSignup/>}/>
 
 	{/* admin */}

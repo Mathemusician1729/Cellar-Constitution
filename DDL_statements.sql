@@ -13,8 +13,8 @@ CREATE TABLE contact (
 CREATE TABLE internal_contact (
     internal_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(50),
-    sha256sum VARCHAR(64),
-    salt VARCHAR(32),
+    sha256sum CHAR(32),
+    salt CHAR(16),
     FOREIGN KEY (email) REFERENCES contact (email)
 );
 

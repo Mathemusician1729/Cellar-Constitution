@@ -51,6 +51,12 @@ VALUES ('apple', 'calories', 100, null),
 ('peanuts', 'fibre', 85, 'g'),
 ('peanuts', 'fat', 492, 'g');
 
+INSERT INTO contact (`email`)
+VALUES('admin@org.com'),
+('volunteer@org.com'),
+('staff@org.com');
 
--- SUPERVISORS --
-INSERT INTO 
+INSERT INTO internal_contact (`email`)
+VALUES('admin@org.com'),
+('volunteer@org.com'),
+('staff@org.com');
