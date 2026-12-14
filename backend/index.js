@@ -756,11 +756,7 @@ app.put("/external-contacts/:id/main-contact", async (req, res) => {
     await p.query(
         'DELETE FROM main_contact_ext WHERE org_external_id = ?', [orgId]
     );
-
-    await p.query(
-        'DELETE FROM has_contacts_ext WHERE org_external_id = ?', [orgId]
-    );
-
+    
     // if contact is selected, 
     if (contactId !== null) {
         await p.query( // query 1

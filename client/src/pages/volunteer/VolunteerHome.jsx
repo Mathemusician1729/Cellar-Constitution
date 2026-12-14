@@ -42,9 +42,9 @@ const VolunteerHome = () => {
   const { nextShift, upcomingShifts, supervisor } = data
   const today = todayKey()
   const month = new Date().toLocaleString('en-CA', { month: 'short' })
-
+  
   const cards = [
-    { label: `Hours worked (${month})`, value: data.hoursThisMonth, note: `${data.totalHours} total` },
+    { label: `Hours worked (${month})`, value: data.hoursThisMonth, note: `(${data.totalHours} total)` },
     { label: 'Shifts today', value: data.shiftsToday, note: '' },
     { label: 'Shifts completed', value: data.shiftsCompleted, note: '' },
   ]
@@ -64,31 +64,44 @@ const VolunteerHome = () => {
         </div>
       </div>
 
-      {/* stat cards, plus the next shift card */}
+      {/* kpi cards and next shift card */}
       <div className="stat-row">
-        {cards.map((c) => (
-          <div className="card stat-card" key={c.label}>
-            <div className="stat-label">{c.label}</div>
-            <div className="stat-value">
-              {c.value}
-              {c.note && <span className="stat-note">{c.note}</span>}
-            </div>
-          </div>
-        ))}
+        {/* kpi cards */}
+        {cards.map((card) => {
+          const value = card.value === null || card.value === undefined || card.value === "" ? 0 : Number(card.value)
 
-        <div className="card stat-card">
-          <div className="stat-label">Next shift</div>
-          {nextShift ? (
-            <>
-              <div className="stat-value" style={{ fontSize: 20 }}>
-                {nextShift.date === today ? 'Today' : formatDate(nextShift.date)}
+          return (
+            <div className="card stat-card" key={card.label}>
+              <div className="stat-label">
+                <strong>{card.label}: </strong>
+                <span className="stat-value">
+                  {Number.isNaN(value) ? 0 : value}
+                </span>
+
+                {card.note && (
+                  <span className="stat-note"> {card.note}</span>
+                )}
               </div>
-              <div>{nextShift.start_time} - {nextShift.end_time} • {nextShift.role}</div>
-            </>
-          ) : (
-            <div>None scheduled</div>
+            </div>
+          )
+        })}
+    
+        <div className="card stat-card">
+          <div className="stat-label">
+            <strong>Next Shift: </strong>
+            <span className='stat-value'>
+              {nextShift ? nextShift === today ? 'Today' : formatDate(nextShift.date) : 'None scheduled'}
+            </span>
+          </div>
+
+          {nextShift && (
+            <div>
+              {nextShift.start_time} - {nextShift.end_time} : {nextShift.role}
+            </div>
           )}
-          <Link to="/volunteer/calendar" className="panel-link">See calendar</Link>
+          <Link to="/volunteer/calendar" className="panel-link">
+            See calendar
+          </Link>
         </div>
       </div>
 
