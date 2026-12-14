@@ -912,13 +912,148 @@ app.put("/external-contacts/:id/email-pref", (req, res) => {
 })
 
 // ========================= internal contacts (for admin) ===========================
-// get all 
+// get all accounts
+app.get("/accounts", (req, res) => {
+  const q = `
+    SELECT ic.internal_id, c.name, c.email, c.phone_number, c.address,
+      CASE
+        WHEN a.internal_id IS NOT NULL THEN 'Admin'
+        WHEN s.internal_id IS NOT NULL THEN 'Staff'
+        WHEN v.internal_id IS NOT NULL THEN 'Volunteer'
+        ELSE 'None'
+      END AS role
+    FROM internal_contact ic
+    JOIN contact c ON c.email = ic.email
+    LEFT JOIN admin a ON a.internal_id = ic.internal_id
+    LEFT JOIN staff s ON s.internal_id = ic.internal_id
+    LEFT JOIN volunteer v ON v.internal_id = ic.internal_id
+    ORDER BY c.name`
+  db.query(q, (err, data) => {
+    if (err) return res.status(500).json(err)
+    return res.json(data)
+  })
+})
+
+// create an account for volunteer/admin/staff
+app.post("/accounts", async (req, res) => {
+    const {name, email, phone_number, address, role} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    await p.query( // insert new account into general contact first
+        "INSERT INTO contact (email, name, phone_number, address, email_opt_out) VALUES (?, ?, ?, ?, 0)",
+        [email, name, phone_number, address]
+    )
+
+    const [result] = await p.query("INSERT INTO internal_contact (email) VALUES (?)", [email])
+    const id = result.insertId
+
+    if (role === 'Staff' || role === 'Admin') { // insert admin and staff both into the staff table (admin does have staff access)
+        await p.query("INSERT INTO staff (internal_id, salary) VALUES (?, 0)", [id])
+    }
+
+    if (role === 'Admin') { // insert admins into admin table
+        await p.query('INSERT INTO admin (internal_id) VALUES (?)', [id])
+    }
+
+    if (role === 'Volunteer') { // insert volunteer into volunteer table
+        // get supervisor with least volunteers to assign by default
+        const [[supervisor]] = await p.query(`
+            SELECT s.internal_id
+            FROM staff s
+            LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
+            GROUP BY s.internal_id
+            ORDER BY COUNT(v.internal_id), s.internal_id
+            LIMIT 1`
+        )
+
+        // then add volunteer 
+        await p.query(
+            "INSERT INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)", 
+            [id, supervisor.internal_id]
+        )
+    }
+    await p.commit()
+    return res.status(201).json({ message: "Account created", internal_id: id })
+})
+
+// update account role
+app.put("/accounts/:id/role", async (req, res) => {
+    const {role} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    if (role === 'Admin' || role === 'Staff') {
+        await p.query ("DELETE FROM volunteer WHERE internal_id = ?", [req.params.id]) // delete staff role
+        await p.query ("INSERT IGNORE INTO staff (internal_id, salary) VALUES (?, 0)", [req.params.id])
+    }
+
+    if (role === 'Admin') {
+        await p.query('INSERT IGNORE INTO admin (internal_id) VALUES (?)', [req.params.id])
+    } else {
+        await p.query("DELETE FROM admin WHERE internal_id = ?", [req.params.id])
+    }
+
+    if (role === 'Volunteer') {
+        // get a different supervisor with least assigned volunteers
+        // when a staff member switches, then all volunteers get reassigned to this one
+        const [[supervisor]] = await p.query(`
+            SELECT s.internal_id
+            FROM staff s
+            LEFT JOIN volunteer v ON v.supervisor_id = s.internal_id
+            WHERE s.internal_id <> ?
+            GROUP BY s.internal_id
+            ORDER BY COUNT(v.internal_id), s.internal_id
+            LIMIT 1`, 
+            [req.params.id]
+        )
+
+        // update volunteer to this new supervisor
+        await p.query("UPDATE volunteer SET supervisor_id = ? WHERE supervisor_id = ?", [supervisor.internal_id, req.params.id])
+
+        // then delete previous roles
+        await p.query('DELETE FROM admin WHERE internal_id = ?', [req.params.id])
+        await p.query('DELETE FROM staff WHERE internal_id = ?', [req.params.id])
+        await p.query('INSERT IGNORE INTO volunteer (internal_id, hours_worked, supervisor_id) VALUES (?, 0, ?)', 
+            [req.params.id, supervisor.internal_id]
+        )
+    }
+
+    await p.commit()
+    return res.json({ message: "Role updated" })
+})
+
+// update account details
+app.put("/accounts/:id", async (req, res) => {
+    const {name, email, phone_number, address} = req.body
+    const p = db.promise()
+    await p.beginTransaction()
+
+    const [[current]] = await p.query(
+        "SELECT email FROM internal_contact WHERE internal_id = ?", 
+        [req.params.id]
+    )
+
+    if (email !== current.email) {
+        await p.query(
+            "UPDATE contact SET email = ? WHERE email = ?", 
+            [email, current.email]
+        )
+    }
+    await p.query(
+        "UPDATE contact SET name = ?, phone_number = ?, address = ? WHERE email = ?",
+        [name, phone_number, email, address]
+    )
+
+    await p.commit()
+    return res.json({message : "Account updated"})
+})
 
 // ========================= volunteer ===========================
 // read/get staff 
 app.get("/staff", (req, res) => {
     const q = `
-        SELECT s.internal_id, c.name
+        SELECT s.internal_id, c.name, ic.email
         FROM staff s
         JOIN internal_contact ic ON ic.internal_id = s.internal_id
         JOIN contact c ON c.email = ic.email
@@ -1304,7 +1439,6 @@ app.get("/item-types", (req,res)=>{
     })
 })
 
-
 // fetch item type
 app.get("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
@@ -1326,6 +1460,7 @@ app.get("/dietary-flags", (req,res)=>{
 	return res.json(data)
     })
 })
+
 // fetch dietary flags
 app.get("/dietary-flags/:item_type_name", (req, res)=>{
     const item_type_name = req.params.item_type_name;
@@ -1336,6 +1471,7 @@ app.get("/dietary-flags/:item_type_name", (req, res)=>{
 	return res.json(data)
     })
 })
+
 // add dietary flags
 app.post("/dietary-flags", (req, res)=>{
     const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";
