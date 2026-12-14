@@ -36,10 +36,10 @@ const Home = () => {
 
   // dashboard cards
   const cards = [
-    { label: 'Shifts today', value: stats.shiftsToday, note: '' },
-    { label: 'Expiring in 7 days', value: `${stats.expiringBatches} batches`, note: '' },
-    { label: "This month's donations", value: money, note: `+ ${stats.itemDonations} item donations` },
-    { label: `Volunteer hours (${month})`, value: stats.volunteerHours, note: `across ${stats.activeVolunteers} volunteers` },
+    {label: 'Shifts today', value: Number(stats.shiftsToday) || 0, note: ''},
+    {label: 'Expiring in 7 days', value: Number(stats.expiringBatches) || 0, suffix: ' batches', note: ''},
+    {label: "This month's donations", value: Number(stats.donationsTotal) || 0, prefix: '$', note: `+ ${Number(stats.itemDonations) || 0} item donations`},
+    {label: `Volunteer hours (${month})`, value: Number(stats.volunteerHours) || 0, note: `across ${Number(stats.activeVolunteers) || 0} volunteers`},
   ]
 
   const daysText = (d) => (d === 0 ? ' today' : d === 1 ? ' in 1 day' : ` in ${d} days`)
@@ -65,12 +65,22 @@ const Home = () => {
 
       {/* kpi cards */}
       <div className="kpi-row">
-        {cards.map((c) => (
-          <div className="card kpi-card" key={c.label}>
-            <div className="kpi-label">{c.label}</div>
-            <div className="kpi-value">
-              {c.value}
-              {c.note && <span className="kpi-note">{c.note}</span>}
+        {cards.map((card) => (
+          <div className="card stat-card" key={card.label}>
+            <div className="stat-label">
+              <strong>{card.label}: </strong>
+
+              <span className="stat-value">
+                {card.prefix || ''}
+                {Number(card.value).toLocaleString('en-CA', {
+                  maximumFractionDigits: 0,
+                })}
+                {card.suffix || ''}
+              </span>
+
+              {card.note && (
+                <span className="stat-note"> {card.note}</span>
+              )}
             </div>
           </div>
         ))}
@@ -112,7 +122,7 @@ const Home = () => {
         <div className="card panel">
           <div className="panel-header">
             <h2>Expiring Soon</h2>
-            <Link to="/inventory" className="panel-link">View Inventory</Link>
+            <Link to="/staff/inventory" className="panel-link">View Inventory</Link>
           </div>
 
           {expiringSoon.length === 0 ? (

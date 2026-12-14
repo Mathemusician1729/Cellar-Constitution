@@ -14,16 +14,22 @@ const AddItem = () => {
 
     const navigate = useNavigate()
     const handleClick = async e =>{
-	e.preventDefault()
-	try{
-	    await axios.post("http://localhost:8080/inventory", storedItem)
-	    navigate("/staff/inventory")
-	}
-	catch(err){
-	    console.log(err)
-	}
-	
+		e.preventEvent?.()
+		e.preventDefault()
+
+		if (!Number.isInteger(storedItem.quantity) || storedItem.quantity <= 0) {
+			alert("Quantity must be a whole number greater than 0.")
+			return
+		}
+		try{
+			await axios.post("http://localhost:8080/inventory", storedItem)
+			navigate("/staff/inventory")
+		}
+		catch(err){
+			console.log(err)
+		}
     }
+
     const handleChange = (e) => {
 	setStoredItem((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
@@ -33,7 +39,7 @@ const AddItem = () => {
 	<div className='form'>
 	    <h1>Add New Item</h1>
 	    <input type="text" placeholder='Item Type Name' onChange={handleChange} name="item_type_name"/>
-	    <input type="number" placeholder='Quantity' onChange={handleChange} name="quantity"/>
+	    <input type="number" placeholder='Quantity' min="1" step="1" onChange={handleChange} name="quantity"/>
 	    <input type="date" placeholder='Date received' onChange={handleChange} name="date_received"/>
 	    <input type="date" placeholder='Expiration date' onChange={handleChange} name="expiration_date"/>
 	    <input type="text" placeholder='Storage name' onChange={handleChange} name="storage_name"/>

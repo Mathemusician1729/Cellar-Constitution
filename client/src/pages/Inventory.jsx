@@ -11,10 +11,10 @@ const Inventory = () => {
 	const fetchAllStoredItems = async() =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/inventory")
-		//console.log(res)
-		setStoredItems(res.data);
-	    }catch(err){
-		console.log(err)
+		setStoredItems(Array.isArray(res.data) ? res.data : [])
+	    } catch(err){
+			console.log(err)
+			setStoredItems([])
 	    }
 	};
 	fetchAllStoredItems();
@@ -24,7 +24,7 @@ const Inventory = () => {
 	try{
 	    await axios.delete("http://localhost:8080/inventory/"+id)
 	    window.location.reload()
-	}catch(err){
+	} catch(err){
 	    console.log(err)
 	}
     }
@@ -36,11 +36,11 @@ const Inventory = () => {
 	const fetchAllDietaryFlags = async() => {
 	    try{
 		const res = await axios.get("http://localhost:8080/dietary-flags")
-		//console.log(res)
-		setDietaryFlags(res.data)
+		setDietaryFlags(Array.isArray(res.data) ? res.data : [])
 		
 	    }catch(err){
 		console.log(err)
+		setDietaryFlags([])
 	    }
 	};
 	fetchAllDietaryFlags();
