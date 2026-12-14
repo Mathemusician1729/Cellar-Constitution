@@ -702,30 +702,30 @@ app.put("/external-contacts/:id", async (req, res) => {
 app.delete("/external-contacts/:id", async (req, res) => {
     const externalId = Number(req.params.id)
     const p = db.promise()
-        await p.beginTransaction()
-        const [contacts] = await p.query(
-            "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
-            [externalId]
+    await p.beginTransaction()
+    const [contacts] = await p.query(
+        "SELECT email FROM external_contact WHERE external_id = ? FOR UPDATE",
+        [externalId]
+    )
+
+    const {email} = contacts[0]
+    await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
+    await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
+    await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
+    await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
+    await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
+
+    if (email) {
+        await p.query(
+            `DELETE FROM contact
+                WHERE email = ?
+                AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
+                AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
+            [email, email, email]
         )
-
-        const {email} = contacts[0]
-        await p.query("DELETE FROM household WHERE household_id = ?", [externalId])
-        await p.query("DELETE FROM external_org WHERE org_id = ?", [externalId])
-        await p.query("DELETE FROM supplier WHERE supplier_id = ?", [externalId])
-        await p.query("DELETE FROM donor WHERE donor_id = ?", [externalId])
-        await p.query("DELETE FROM external_contact WHERE external_id = ?", [externalId])
-
-        if (email) {
-            await p.query(
-                `DELETE FROM contact
-                 WHERE email = ?
-                   AND NOT EXISTS (SELECT 1 FROM external_contact WHERE email = ?)
-                   AND NOT EXISTS (SELECT 1 FROM internal_contact WHERE email = ?)`,
-                [email, email, email]
-            )
-        }
-        await p.commit()
-        return res.json({message: "Contact deleted", externalId})
+    }
+    await p.commit()
+    return res.json({message: "Contact deleted", externalId})
 });
 
 // get the organization/households main contact
