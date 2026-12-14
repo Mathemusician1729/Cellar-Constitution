@@ -23,7 +23,7 @@ const db = mysql.createConnection({
     database:"cellar_constitution_db"
 });
 
-// ========================= passwords ===========================
+// ========================= login ===========================
 
 // get salt for email
 app.get("/get-salt/:email", async (req, res) => {
@@ -64,7 +64,7 @@ app.get("/check-registered", async (req, res) =>{
 const q = "SELECT * FROM `admin`"
     db.query(q, (err,data)=>{
 
-	console.log(data)
+	//console.log(data)
 	if(err) return res.json(err)
 	if(data.length > 0){
 	    return res.json({has_admin: true})}
@@ -767,7 +767,6 @@ app.put("/external-contacts/:id", async (req, res) => {
     if (type !== 'Supplier') {
 	await p.query("DELETE FROM supplier WHERE supplier_id = ?", [req.params.id])
     }
-    
     // add 
     if (type === 'Donor') {
 	await p.query("INSERT IGNORE INTO donor (donor_id) VALUES (?)", [req.params.id])
@@ -1476,7 +1475,7 @@ app.get("/storages/:storage_name", (req, res)=>{
 
     db.query(q,[storage_name], (err,data)=>{
 	if(err) return res.json(err)
-	console.log(data)
+	//console.log(data)
 	return res.json(data)
     })
 })
@@ -1537,12 +1536,12 @@ app.get("/item-types", (req,res)=>{
 // fetch item type
 app.get("/item-types/:type_name", (req, res)=>{
     const type_name = req.params.type_name;
-    console.log(type_name)
+    //console.log(type_name)
     const q =  "SELECT * FROM item_type WHERE item_type.type_name =?"
 
     db.query(q,[type_name], (err,data)=>{
 	if(err) return res.json(err)
-	console.log(data)
+	//console.log(data)
 	return res.json(data)
     })
 })

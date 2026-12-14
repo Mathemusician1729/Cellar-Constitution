@@ -27,6 +27,14 @@ const Register = () =>  {
 	e.preventDefault()
 	try{
 
+	    // First, check if an admin is already registered
+	    const res0 = await axios.get("http://localhost:8080/check-registered")
+	    if(res0.data.has_admin){
+		window.alert("Error: Admin account already registered.")
+		navigate("/")
+		return
+	    }
+
 	    if (login.email === ""){
 		window.alert("Email is empty")
 	    }

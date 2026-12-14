@@ -27,9 +27,16 @@ const LoginPage = () =>  {
             return
         }
 
+
+	// check if email is empty
+	if (username === "" || username === null){
+	    window.alert("Email cannot be empty.")
+	    return
+	}
+
+	
 	var res
 	var salt = new Uint8Array(16)
-
 	try{
 	    // get salt from server
 	    res = await axios.get("http://localhost:8080/get-salt/"+username)
@@ -50,16 +57,15 @@ const LoginPage = () =>  {
 	toHash.set(enc_pwd)
 	toHash.set(salt, enc_pwd.length)
 	const sha256sum = new Uint8Array(await window.crypto.subtle.digest("SHA-256", toHash)).toHex()
-
-	
 	//console.log("sha256sum: "+sha256sum)
 
 	// compare hashes on server
 	const data = {client_hash: sha256sum}
-	console.log(data)
+	//console.log(data)
 	
 	const res2 = await axios.post("http://localhost:8080/check-password/"+username, data)
-	console.log(res2)
+	//console.log(res2)
+	
 	if (res2.data.message === "success"){
 	    // successful login
 	    if (SigninRole === 'volunteer') {
