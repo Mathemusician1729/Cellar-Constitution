@@ -1501,7 +1501,7 @@ WHERE ST.type_name=S.type_name;
 
 // fetch storage
 app.get("/storages/:storage_name", (req, res)=>{
-    const storage_name = req.params.storage_name;
+    const storage_name = req.params.storage_name.replace(/%20/g, ' ');;
     const q =  "SELECT * FROM storage WHERE storage.storage_name = ?"
 
     db.query(q,[storage_name], (err,data)=>{
@@ -1529,7 +1529,7 @@ app.post("/storages", (req, res)=>{
 
 // delete storage
 app.delete("/storages/:storage_name", (req, res)=>{
-    const storage_name = req.params.storage_name;
+    const storage_name = req.params.storage_name.replace(/%20/g, ' ');;
     const q =  "DELETE FROM storage WHERE storage_name = ?"
 
     db.query(q,[storage_name], (err,data)=>{
@@ -1540,7 +1540,7 @@ app.delete("/storages/:storage_name", (req, res)=>{
 
 // edit storage
 app.put("/storages/:storage_name", (req, res)=>{
-    const storage_name = req.params.storage_name;
+    const storage_name = req.params.storage_name.replace(/%20/g, ' ');;
     const q =  "UPDATE storage SET type_name=?, capacity = ?, location = ? WHERE storage_name = ?";
 
     const values=[
@@ -1566,7 +1566,7 @@ app.get("/item-types", (req,res)=>{
 
 // fetch item type
 app.get("/item-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     //console.log(type_name)
     const q =  "SELECT * FROM item_type WHERE item_type.type_name =?"
 
@@ -1588,7 +1588,7 @@ app.get("/dietary-flags", (req,res)=>{
 
 // fetch dietary flags
 app.get("/dietary-flags/:item_type_name", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ')
     const q = "SELECT dietary_flags.dietary_flag FROM dietary_flags WHERE dietary_flags.item_type_name = ?"
 
     db.query(q, [item_type_name], (err, data)=>{
@@ -1598,11 +1598,12 @@ app.get("/dietary-flags/:item_type_name", (req, res)=>{
 })
 
 // add dietary flags
-app.post("/dietary-flags", (req, res)=>{
+app.post("/dietary-flags/:item_type_name", (req, res)=>{
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q =  "INSERT INTO dietary_flags (`item_type_name`, `dietary_flag`) VALUES (?)";
 
     const values = [
-	req.body.item_type_name,
+	item_type_name,
 	req.body.dietary_flag
     ]
     
@@ -1614,7 +1615,8 @@ app.post("/dietary-flags", (req, res)=>{
 
 // delete all dietary flags for an item type
 app.delete("/dietary-flags/:item_type_name", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
+    console.log(item_type_name)
     const q =  "DELETE FROM dietary_flags WHERE item_type_name = ?"
 
     db.query(q,[item_type_name], (err,data)=>{
@@ -1625,7 +1627,7 @@ app.delete("/dietary-flags/:item_type_name", (req, res)=>{
 
 // fetch nutrition facts (for an item type)
 app.get("/nutrition-facts/:item_type_name", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ?"
 
     db.query(q, [item_type_name], (err, data)=>{
@@ -1636,8 +1638,8 @@ app.get("/nutrition-facts/:item_type_name", (req, res)=>{
 
 // fetch specific nutrition fact (for an item type)
 app.get("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
-    const nutrient_type = req.params.nutrient_type;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
+    const nutrient_type = req.params.nutrient_type.replace(/%20/g, ' ');
     const q = "SELECT * FROM nutrition_facts WHERE nutrition_facts.item_type_name = ? AND nutrient_type = ?"
 
     db.query(q, [item_type_name, nutrient_type], (err, data)=>{
@@ -1647,7 +1649,7 @@ app.get("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
 })
 // add nutrition fact
 app.post("/nutrition-facts/:item_type_name", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q =  "INSERT INTO nutrition_facts (`item_type_name`, `nutrient_type`, `quantity`, `measurement_unit`) VALUES (?)";
 
     const values = [
@@ -1665,8 +1667,8 @@ app.post("/nutrition-facts/:item_type_name", (req, res)=>{
 
 // delete a nutrition fact (for an item type)
 app.delete("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
-    const nutrient_type = req.params.nutrient_type;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
+    const nutrient_type = req.params.nutrient_type.replace(/%20/g, ' ');
     const q =  "DELETE FROM nutrition_facts WHERE `item_type_name` = ? AND `nutrient_type` = ?"
 
     db.query(q,[item_type_name, nutrient_type], (err,data)=>{
@@ -1677,8 +1679,8 @@ app.delete("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
 
 // edit nutrition fact (for an item and a value)
 app.put("/nutrition-facts/:item_type_name/:nutrient_type", (req, res)=>{
-    const item_type_name = req.params.item_type_name;
-    const nutrient_type = req.params.nutrient_type;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
+    const nutrient_type = req.params.nutrient_type.replace(/%20/g, ' ');
     const q =  "UPDATE `nutrition_facts` SET `quantity`= ?, `measurement_unit` = ? WHERE `item_type_name` = ? AND `nutrient_type` = ?"
 
     const values=[
@@ -1713,7 +1715,7 @@ app.post("/item-types", (req, res)=>{
 
 // delete item type
 app.delete("/item-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     const q =  "DELETE FROM item_type WHERE type_name = ?"
 
     db.query(q,[type_name], (err,data)=>{
@@ -1724,7 +1726,7 @@ app.delete("/item-types/:type_name", (req, res)=>{
 
 // edit item type
 app.put("/item-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     const q =  "UPDATE item_type SET `unit_quantity`=?, `measurement_unit`=?, `perishable`=?, `storage_type_name`=? WHERE type_name = ?";
 
     const values=[
@@ -1751,7 +1753,7 @@ app.get("/storage-types", (req,res)=>{
 
 // fetch storage type
 app.get("/storage-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     const q =  "SELECT * FROM storage_type WHERE storage_type.type_name = ?"
 
     db.query(q,[type_name], (err,data)=>{
@@ -1776,7 +1778,7 @@ app.post("/storage-types", (req, res)=>{
 
 // delete storage type
 app.delete("/storage-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     const q =  "DELETE FROM storage_type WHERE type_name = ?"
 
     db.query(q,[type_name], (err,data)=>{
@@ -1787,7 +1789,7 @@ app.delete("/storage-types/:type_name", (req, res)=>{
 
 // edit storage type
 app.put("/storage-types/:type_name", (req, res)=>{
-    const type_name = req.params.type_name;
+    const type_name = req.params.type_name.replace(/%20/g, ' ');
     const q =  "UPDATE storage_type SET `temperature`=? WHERE type_name = ?";
 
     const values=[
@@ -1814,7 +1816,7 @@ app.get("/Recipes", (req,res)=>{
 
 // get recipe
 app.get("/Recipes/:item_type_name", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q = "SELECT * FROM recipe JOIN item_type ON recipe.item_type_name = item_type.type_name WHERE recipe.item_type_name = ?"
     
     db.query(q,[item_type_name], (err,data)=>{
@@ -1825,7 +1827,7 @@ app.get("/Recipes/:item_type_name", (req,res)=>{
 
 // display recipe ingredients
 app.get("/Recipes/:item_type_name/Ingredients", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q = "SELECT * FROM ingredient_for WHERE recipe_name = ?"
 
     db.query(q,[item_type_name], (err,data)=>{
@@ -1836,7 +1838,7 @@ app.get("/Recipes/:item_type_name/Ingredients", (req,res)=>{
 
 // display recipe dietary flags
 app.get("/Recipes/:item_type_name/Flags", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q = "SELECT * FROM dietary_flags WHERE item_type_name = ?"
 
     db.query(q,[item_type_name], (err,data)=>{
@@ -1860,7 +1862,7 @@ app.post("/Recipes", (req,res)=>{
 
 // delete recipe
 app.delete("/Recipes/:item_type_name", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const q0 = "SELECT * FROM used_in WHERE recipe_name = ?"
     const q1 = "DELETE FROM ingredient_for WHERE recipe_name = ?"
     const q2 = "DELETE FROM recipe WHERE item_type_name = ?"
@@ -1884,7 +1886,7 @@ app.post("/Recipes/:item_type_name/Ingredients", (req, res)=>{
     const q = "INSERT INTO ingredient_for (ingredient_name, recipe_name, quantity) VALUES (?)"
     const values = [
 	req.body.ingredient_name,
-	req.params.item_type_name,
+	req.params.item_type_name.replace(/%20/g, ' '),
 	req.body.quantity,
     ]
 
@@ -1896,7 +1898,7 @@ app.post("/Recipes/:item_type_name/Ingredients", (req, res)=>{
 
 // remove ingredient from recipe
 app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const ingredient_name = req.params.ingredient_name;
     const q = "DELETE FROM ingredient_for WHERE recipe_name = ? AND ingredient_name = ?"
 
@@ -1909,7 +1911,7 @@ app.delete("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 // edit ingredient quantity
 
 app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const ingredient_name = req.params.ingredient_name;
     const q = "UPDATE ingredient_for SET quantity = ? WHERE recipe_name = ? AND ingredient_name = ?"
 
@@ -1927,7 +1929,7 @@ app.put("/Recipes/:item_type_name/Ingredients/:ingredient_name", (req,res)=>{
 app.post("/Recipes/:item_type_name/Flags", (req,res)=>{
     const q = "INSERT INTO dietary_flags (item_type_name, dietary_flag) VALUES (?)"
     const values = [
-	req.params.item_type_name,
+	req.params.item_type_name.replace(/%20/g, ' '),
 	req.body.dietary_flag,
     ]
 
@@ -1939,7 +1941,7 @@ app.post("/Recipes/:item_type_name/Flags", (req,res)=>{
 
 // remove dietary flag
 app.delete("/Recipes/:item_type_name/Flags/:dietary_flag", (req,res)=>{
-    const item_type_name = req.params.item_type_name;
+    const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
     const dietary_flag = req.params.dietary_flag;
     const q = "DELETE FROM dietary_flags WHERE item_type_name = ? AND dietary_flag = ?"
 

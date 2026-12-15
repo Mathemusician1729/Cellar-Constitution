@@ -25,7 +25,7 @@ const AddNutritionFact = () => {
 	const fetchItemType = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types/"+item_type_name)
-		console.log(res)
+		//console.log(res)
 
 		setItemType(res.data[0])
 	    }catch(err){
@@ -59,7 +59,7 @@ const AddNutritionFact = () => {
 	setNutritionFact((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    console.log(nutritionFact)
+    //console.log(nutritionFact)
 
     return (
 	<div className='form'>

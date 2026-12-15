@@ -28,7 +28,7 @@ const EditItemType = () => {
 	const fetchItemType = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/item-types/"+type_name)
-		console.log(res)
+		//console.log(res)
 
 		setItemType(res.data[0])
 	    }catch(err){
@@ -42,7 +42,7 @@ const EditItemType = () => {
 	const fetchDietaryFlags = async () =>{
 	    try{
 		const res = await axios.get("http://localhost:8080/dietary-flags/"+type_name)
-		//console.log(res)
+		console.log(res)
 		setDietaryFlags(res.data)
 	    }catch(err){
 		console.log(err)
@@ -59,10 +59,10 @@ const EditItemType = () => {
 	    if(dfs_changed){
 
 		// delete existing dietary flags for this item type
-		await axios.delete("http://localhost:8080/dietary-flags/"+type_name)
+		const res = await axios.delete("http://localhost:8080/dietary-flags/"+type_name)
 		for(let i=0; i<df2.length; i++){ // add each new dietary flag the user entered
 		    const data = {item_type_name: type_name, dietary_flag: df2[i]}
-		    await axios.post("http://localhost:8080/dietary-flags", data)
+		    await axios.post("http://localhost:8080/dietary-flags/"+type_name, data)
 		}
 	    }
 	    if (res.data === "Item type updated successfully."){

@@ -73,7 +73,7 @@ const EditNutritionFact = () => {
 	setNutritionFact((prev) => ({...prev, [e.target.name]: e.target.value}));
     };
 
-    console.log(nutritionFact)
+    //console.log(nutritionFact)
     return (
 	<div className='for'>
 	    <h1>Edit nutrition fact "{nutrient_value}" for {item_type_name} ({itemType.unit_quantity} {itemType.measurement_unit == null ? itemType.type_name : itemType.measurement_unit}) </h1>	    <p>Quantity: <input type="number" inputMode="decimal" defaultValue={nutritionFact.quantity} onChange={handleChange} name="quantity"/></p>
