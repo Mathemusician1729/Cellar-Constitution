@@ -219,12 +219,12 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
 
     // get list of items expiring soon (within the week/next 7 days)
     const [expiringSoon] = await p.query(`
-        SELECT si.batch_id
+        SELECT *
         FROM stored_item AS si
         WHERE DATEDIFF(si.expiration_date, CURDATE()) <7 AND si.expiration_date >= curdate();`
 					)
 
-    //console.log(expiringSoon)
+    console.log(expiringSoon)
 
     // return requested dashboard items as a json
     return res.json({
