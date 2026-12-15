@@ -69,9 +69,17 @@ const LogDonation = () => {
         `Choose a ${logType === "purchase" ? "seller" : "donor"}.`,
       );
     }
-    if (!isMoney && perishable && entry.expiration_date === "") {
-      return setError("Must have an expiration date for this item.");
+
+    // error checks
+    if (isMoney) {
+      if (!(Number(entry.amount) > 0)) { return setError("Must enter an amount.");}
+    } else {
+      if (entry.item_type_name === "") { return setError("Must choose an item type."); }
+      if (entry.storage_name === "") { return setError("Must choose where the item is stored."); }
+      if (logType === "purchase" && entry.price === "") { return setError("Must enter the price paid."); }
+      if (perishable && entry.expiration_date === "") { return setError("Must have an expiration date for this item."); }
     }
+
     try {
       let res;
       if (isMoney) {

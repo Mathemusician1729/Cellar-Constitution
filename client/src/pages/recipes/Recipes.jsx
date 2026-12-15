@@ -18,7 +18,7 @@ const fetchList = async (address, setter) => {
 
 const Recipes = () => {
   const role = getRole();
-  const isStaff = role === "staff";
+  const isStaff = role === "staff" || role === "admin";
   const [recipes, setRecipes] = useState([]);
   const [selected, setSelected] = useState(""); // the selected recipe
   const [ingredients, setIngredients] = useState([]);

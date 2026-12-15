@@ -6,7 +6,9 @@
 CREATE VIEW donation_log AS 
 SELECT item_donated.date_donated,
         COALESCE(external_org.org_name, external_contact.name) AS donor,
-        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity
+        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity + 
+        COALESCE((SELECT SUM(inventory_deduction.quantity) FROM inventory_deduction
+                    WHERE inventory_deduction.batch_id = stored_item.batch_id), 0) AS quantity
 FROM item_donated
 JOIN stored_item ON stored_item.batch_id = item_donated.batch_id
 JOIN external_contact ON external_contact.external_id = item_donated.donor_id
@@ -24,7 +26,9 @@ LEFT JOIN external_org ON external_org.org_id = monetary_donation.donor_id;
 CREATE VIEW purchase_log AS
 SELECT item_purchased.date_purchased, item_purchased.price, 
         COALESCE(external_org.org_name, external_contact.name) AS seller,
-        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity
+        stored_item.batch_id, stored_item.item_type_name, stored_item.quantity + 
+        COALESCE((SELECT SUM(inventory_deduction.quantity) FROM inventory_deduction
+                    WHERE inventory_deduction.batch_id = stored_item.batch_id), 0) AS quantity
 FROM item_purchased
 JOIN stored_item ON stored_item.batch_id = item_purchased.batch_id
 JOIN external_contact ON external_contact.external_id = item_purchased.seller_id
@@ -91,8 +95,8 @@ BEGIN
     END IF;
 
     -- creates a batch and saves its id; insert in storage
-    INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (p_item_type_name, p_quantity, p_date_donated);
+    INSERT INTO stored_item(item_type_name, quantity, date_received, storage_name, expiration_date)
+                    VALUES (p_item_type_name, p_quantity, p_date_donated, p_storage_name, p_expiration_date);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_donated(donor_id, batch_id, date_donated)
                     VALUES (p_donor_id, v_batch_id, p_date_donated);
@@ -145,8 +149,8 @@ BEGIN
     INSERT IGNORE INTO seller(seller_id) VALUES (p_seller_id);
 
     -- creates a batch and saves its id; insert in storage
-    INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (p_item_type_name, p_quantity, p_date_purchased);
+    INSERT INTO stored_item(item_type_name, quantity, date_received, storage_name, expiration_date)
+                    VALUES (p_item_type_name, p_quantity, p_date_purchased, p_storage_name, p_expiration_date);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_purchased(seller_id, batch_id, price, date_purchased)
                     VALUES (p_seller_id, v_batch_id, p_price, p_date_purchased);

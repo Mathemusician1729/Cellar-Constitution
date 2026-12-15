@@ -5,7 +5,7 @@ import { getRole } from "../../auth";
 
 const ViewLogs = () => {
   const role = getRole();
-  const isStaff = role === "staff";
+  const isStaff = role === "staff" || role === "admin";
   const [tab, setTab] = useState("Donations"); // default state
   const [deductions, setDeductions] = useState([]);
   const [itemDonations, setItemDonations] = useState([]);

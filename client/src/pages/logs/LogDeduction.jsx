@@ -46,7 +46,7 @@ const LogDeduction = () => {
   // (+/-) buttons in inventory list
   const selectAmount = (batch, change) => {
     const current = amounts[batch.batch_id] || 0;
-    const next = Math.min(Math.max(current + change, 0), batch.quantity);
+    const next = Math.min(Math.max(current + change, 0), Math.floor(batch.quantity));
     setAmounts((prev) => ({ ...prev, [batch.batch_id]: next }));
   };
 
@@ -159,7 +159,7 @@ const LogDeduction = () => {
               <li className="deduction-item" key={b.batch_id}>
                 <p>
                   <b>{b.item_type_name}</b>
-                  Batch {b.batch_id} • qty: {b.quantity}
+                  Batch {b.batch_id} • qty: {Math.round(b.quantity * 100) / 100}
                 </p>
                 <div className="deduction-step">
                   <button
