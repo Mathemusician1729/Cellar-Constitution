@@ -12,23 +12,20 @@ const AddItemType = () => {
 	measurement_unit: null,
 	perishable: null,
 	storage_type_name: "",
-	dietary_flags: "",
-	
-	//expiration date?
+	dietary_flags: ""
     });
 
     const navigate = useNavigate()
     const handleClick = async e =>{
 	e.preventDefault()
 	try{
-	    
 	    const res = await axios.post("http://localhost:8080/item-types", itemType)
 	    console.log(res)
 	    for(let i=0; i<df.length; i++){
 		const data = {item_type_name: itemType.type_name, dietary_flag: df[i]}
-		await axios.post("http://localhost:8080/dietary-flags", data)
+		await axios.post("http://localhost:8080/dietary-flags/"+itemType.type_name, data)
 	    }
-	    if (res === "Item type added successfully." || res.data === "Item type added successfully."){
+	    if (res.data === "Item type added successfully."){
 		navigate("/staff/item-types")
 	    }
 	    else{
@@ -59,7 +56,7 @@ const AddItemType = () => {
 	    <input type="number" placeholder='unit_quantity' onChange={handleChange} name="unit_quantity"/>
 	    <input type="text" placeholder='measurement_unit' onChange={handleChange} name="measurement_unit"/>
 	    <p>perishable <input type="checkbox" onChange={handleChange} name="perishable"/></p>
-	    <input type="text" placeholder='storage_type_name' onChange={handleChange} name="storage_type_name"/>
+	    <input type="text" placeholder='Proper storage type name' onChange={handleChange} name="storage_type_name"/>
 	    <input type="text" placeholder='dietary flags (separate with commas)' onChange={handleChange} name="dietary_flags"/>
 	    <button className="formButton" onClick={handleClick}>Add</button>
 	</div>

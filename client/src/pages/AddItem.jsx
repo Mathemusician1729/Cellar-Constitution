@@ -23,7 +23,7 @@ const AddItem = () => {
 	}
 	try{
 	    const res = await axios.post("http://localhost:8080/inventory", storedItem)
-	    //console.log(res.data)
+	    //console.log(res)
 	    if(res.data === "Stored item added successfully."){
 		navigate("/staff/inventory")
 		return

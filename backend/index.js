@@ -224,7 +224,7 @@ app.get('/dashboard/staff', async (req, res) => { // get dashboard summary items
         WHERE DATEDIFF(si.expiration_date, CURDATE()) <7 AND si.expiration_date >= curdate();`
 					)
 
-    console.log(expiringSoon)
+    //console.log(expiringSoon)
 
     // return requested dashboard items as a json
     return res.json({
@@ -1609,7 +1609,7 @@ app.post("/dietary-flags/:item_type_name", (req, res)=>{
 // delete all dietary flags for an item type
 app.delete("/dietary-flags/:item_type_name", (req, res)=>{
     const item_type_name = req.params.item_type_name.replace(/%20/g, ' ');
-    console.log(item_type_name)
+    //console.log(item_type_name)
     const q =  "DELETE FROM dietary_flags WHERE item_type_name = ?"
 
     db.query(q,[item_type_name], (err,data)=>{
