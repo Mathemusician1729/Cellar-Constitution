@@ -25,7 +25,7 @@ const Home = () => {
   if (error) return <p>{error}</p>
   if (!data) return <p>Loading...</p>
 
-  const { stats, todaysShifts, expiringSoon } = data 
+    const { stats, todaysShifts, expiringSoon } = data
 
   // convert money into currency value
   const money = stats.donationsTotal.toLocaleString('en-CA', {
