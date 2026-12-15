@@ -563,3 +563,8 @@ th, td{
     margin: 4px 0 0;
     font-size: 15px;
 }
+
+.dash{
+    display: flex;
+    flex-direction: column;
+}

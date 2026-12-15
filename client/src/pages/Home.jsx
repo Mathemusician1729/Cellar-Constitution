@@ -44,6 +44,7 @@ const Home = () => {
 
   const daysText = (d) => (d === 0 ? ' today' : d === 1 ? ' in 1 day' : ` in ${d} days`)
 
+    //console.log(expiringSoon)
   return (
     <div className="dash">
       <title>Dashboard | Cellar Constitution</title>
@@ -130,8 +131,8 @@ const Home = () => {
               {expiringSoon.map((item) => (
                 <li key={item.batch_id}>
                   <div className="expiring-top">
-                    <strong>{item.item}</strong>
-                    <strong>{daysText(item.days_left)}</strong>
+                      <strong>{item.item_type_name}: </strong>
+                      <strong>{item.expiration_date.slice(0,10)}</strong>
                   </div>
                   <div className="expiring-detail">
                     {item.storage || 'No storage set'} - qty: {item.quantity}
