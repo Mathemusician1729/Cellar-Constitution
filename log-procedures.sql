@@ -91,8 +91,8 @@ BEGIN
     END IF;
 
     -- creates a batch and saves its id; insert in storage
-    INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (p_item_type_name, p_quantity, p_date_donated);
+    INSERT INTO stored_item(item_type_name, quantity, date_received, storage_name, expiration_date)
+                    VALUES (p_item_type_name, p_quantity, p_date_donated, p_storage_name, p_expiration_date);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_donated(donor_id, batch_id, date_donated)
                     VALUES (p_donor_id, v_batch_id, p_date_donated);
@@ -145,8 +145,8 @@ BEGIN
     INSERT IGNORE INTO seller(seller_id) VALUES (p_seller_id);
 
     -- creates a batch and saves its id; insert in storage
-    INSERT INTO stored_item(item_type_name, quantity, date_received)
-                    VALUES (p_item_type_name, p_quantity, p_date_purchased);
+    INSERT INTO stored_item(item_type_name, quantity, date_received, storage_name, expiration_date)
+                    VALUES (p_item_type_name, p_quantity, p_date_purchased, p_storage_name, p_expiration_date);
     SET v_batch_id = LAST_INSERT_ID();
     INSERT INTO item_purchased(seller_id, batch_id, price, date_purchased)
                     VALUES (p_seller_id, v_batch_id, p_price, p_date_purchased);
